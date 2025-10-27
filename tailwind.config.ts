@@ -80,10 +80,25 @@ export default {
             height: "0",
           },
         },
+        slideUp: {
+          from: { opacity: "0", transform: "translateY(20px) scale(0.95)" },
+          to: { opacity: "1", transform: "translateY(0) scale(1)" },
+        },
+        messageSlide: {
+          from: { opacity: "0", transform: "translateY(10px)" },
+          to: { opacity: "1", transform: "translateY(0)" },
+        },
+        errorSlideIn: {
+          from: { opacity: "0", transform: "translateY(-10px)" },
+          to: { opacity: "1", transform: "translateY(0)" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
+        slideUp: "slideUp 0.4s cubic-bezier(0.4, 0, 0.2, 1)",
+        messageSlide: "messageSlide 0.3s ease-out",
+        errorSlideIn: "errorSlideIn 0.3s ease-out",
       },
     },
   },
