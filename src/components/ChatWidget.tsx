@@ -7,7 +7,7 @@ import { useMessages } from '../hooks/useMessages';
 import { useSession } from '../hooks/useSession';
 
 const WEBSOCKET_URL = 'http://localhost:5000';
-const INACTIVITY_TIMEOUT = 2 * 60 * 1000; // 2 minutes
+const INACTIVITY_TIMEOUT = 2 * 60 * 1000;
 
 export const ChatWidget = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -23,6 +23,13 @@ export const ChatWidget = () => {
     contactId,
     onMessage: async (data) => {
       console.log('📩 Received message via WebSocket:', data);
+      
+      // ⚠️ CRITICAL: Skip user's own messages (already displayed optimistically)
+      if (data.sender === 'user') {
+        console.log('⚠️ Skipping own message from WebSocket');
+        return;
+      }
+      
       const sender = data.sender === 'client' ? 'dentist' : data.sender;
       
       // Display and save bot messages
@@ -31,6 +38,7 @@ export const ChatWidget = () => {
         await addMessage(data.message, sender, data.timestamp);
       } else {
         // Just display dentist messages (already saved by server)
+        console.log('👨‍⚕️ Displaying dentist message (server already saved)');
         addMessageToDOM(data.message, sender, data.timestamp);
       }
     },
