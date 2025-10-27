@@ -21,9 +21,18 @@ export const ChatWidget = () => {
   const { isConnected, sendMessage } = useWebSocket({
     url: WEBSOCKET_URL,
     contactId,
-    onMessage: (data) => {
+    onMessage: async (data) => {
+      console.log('📩 Received message via WebSocket:', data);
       const sender = data.sender === 'client' ? 'dentist' : data.sender;
-      addMessageToDOM(data.message, sender, data.timestamp);
+      
+      // Display and save bot messages
+      if (sender === 'bot') {
+        console.log('💾 Saving bot message to Supabase');
+        await addMessage(data.message, sender, data.timestamp);
+      } else {
+        // Just display dentist messages (already saved by server)
+        addMessageToDOM(data.message, sender, data.timestamp);
+      }
     },
     onMessageSent: () => {
       console.log('✅ Message sent confirmation');

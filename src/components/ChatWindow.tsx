@@ -36,7 +36,13 @@ export const ChatWindow = ({
     setIsSending(true);
     setInputValue('');
 
+    console.log('📤 User sending message:', message);
+    
+    // Display message optimistically
     await addMessage(message, 'user');
+    
+    // Emit to WebSocket (server will save to DB)
+    console.log('📡 Emitting message via WebSocket');
     onSendMessage(message);
 
     setIsSending(false);
