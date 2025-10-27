@@ -28,25 +28,26 @@ export const ChatWindow = ({
     inputRef.current?.focus();
   }, []);
 
-  const handleSend = async () => {
-    const message = inputValue.trim();
-    if (!message || isSending) return;
+const handleSend = async () => {
+  const message = inputValue.trim();
+  if (!message || isSending) return;
 
-    updateActivity();
-    setIsSending(true);
-    setInputValue('');
+  updateActivity();
+  setIsSending(true);
+  setInputValue('');
 
-    console.log('📤 User sending message:', message);
-    
-    // Display message optimistically
-    await addMessage(message, 'user');
-    
-    // Emit to WebSocket (server will save to DB)
-    console.log('📡 Emitting message via WebSocket');
-    onSendMessage(message);
-
-    setIsSending(false);
-  };
+  console.log('📤 User sending message:', message);
+  
+  // ✅ Display message optimistically (just DOM, no save!)
+  const timestamp = new Date().toISOString();
+  await addMessage(message, 'user', timestamp);
+  
+  // ✅ Emit to WebSocket (server will save to DB)
+  console.log('📡 Emitting message via WebSocket');
+  onSendMessage(message);
+  
+  setIsSending(false);
+};
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
