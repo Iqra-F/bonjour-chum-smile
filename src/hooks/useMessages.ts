@@ -48,31 +48,28 @@ const addMessage = useCallback(async (
   const messageTimestamp = timestamp || new Date().toISOString();
   addMessageToDOM(content, sender, messageTimestamp);
 
-  // ✅ CRITICAL: Use FRESH contact_id from localStorage, NOT stale prop
+  // Use fresh values from localStorage to avoid stale state
   const freshContactId = localStorage.getItem('ghl_contact_id');
   const email = localStorage.getItem('user_email');
 
-  // Save user AND bot messages
-  if ((sender === 'user' || sender === 'bot') && freshContactId && email) {
+  // Only save bot messages on the client (server saves user/dentist)
+  if (sender === 'bot' && freshContactId && email) {
     try {
       console.log('🔐 Setting RLS context for:', freshContactId, email);
-      
-      // ✅ Set context with FRESH contactId
       const contextSet = await setUserContext(freshContactId, email);
-      
       if (!contextSet) {
         console.error('❌ Failed to set RLS context, cannot save message');
         return;
       }
-      
-      // ✅ Wait for RLS to propagate
+
+      // Give PostgREST a moment to apply context
       await new Promise(resolve => setTimeout(resolve, 100));
 
       console.log(`💾 Saving ${sender} message to Supabase`);
       const { data, error } = await supabase
         .from('chat_messages')
         .insert({
-          contact_id: freshContactId, // ✅ Use FRESH contactId
+          contact_id: freshContactId,
           user_email: email,
           session_id: sessionStorage.getItem('current_session_id'),
           message: content,
