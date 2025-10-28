@@ -12,24 +12,30 @@ if (typeof window !== 'undefined') {
 
 export const setUserContext = async (contactId: string, email: string) => {
   if (!contactId || !email) {
-    console.error('Missing credentials for setUserContext:', { contactId, email });
+    console.error('❌ setUserContext: Missing params', { contactId, email });
     return false;
   }
 
   try {
-    const { error } = await supabase.rpc('set_user_context', {
+    console.log('🔐 RPC call: set_user_context', { contact_id: contactId, email });
+    
+    const { data, error } = await supabase.rpc('set_user_context', {
       contact_id: contactId,
       email: email
     });
 
     if (error) {
-      console.error('Failed to set user context:', error);
+      console.error('❌ RPC failed:', error);
+      console.error('RPC error code:', error.code);
+      console.error('RPC error message:', error.message);
+      console.error('RPC error hint:', error.hint);
       return false;
     }
 
+    console.log('✅ RPC succeeded, data:', data);
     return true;
   } catch (error) {
-    console.error('Error setting user context:', error);
+    console.error('❌ Exception in setUserContext:', error);
     return false;
   }
 };
