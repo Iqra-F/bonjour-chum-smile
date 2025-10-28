@@ -50,6 +50,14 @@ const { isConnected, sendMessage } = useWebSocket({
     }
   }, []);
 
+  // Auto-load messages whenever the widget opens with a known contact
+  useEffect(() => {
+    if (isOpen && !showForm && contactId) {
+      console.log('📚 Loading messages on open for contact_id:', contactId);
+      loadMessages();
+    }
+  }, [isOpen, showForm, contactId, loadMessages]);
+
   const toggleChat = () => {
     const lastActivity = sessionStorage.getItem('last_activity');
     const now = Date.now();

@@ -141,7 +141,7 @@ const addMessage = useCallback(async (
       const recentMessages = data.reverse();
       const loadedMessages: Message[] = recentMessages.map(msg => ({
         id: msg.id,
-        content: msg.message,
+        content: (msg as any).message ?? (msg as any).content ?? (msg as any).text ?? '',
         sender: msg.sender === 'client' ? 'dentist' : msg.sender,
         timestamp: msg.created_at,
         sessionId: msg.session_id
