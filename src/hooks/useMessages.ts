@@ -40,107 +40,131 @@ export const useMessages = (contactId: string | null) => {
     processingRef.current.delete(messageKey);
   }, []);
 
-  const addMessage = useCallback(async (
-    content: string,
-    sender: 'user' | 'bot' | 'dentist',
-    timestamp?: string
-  ) => {
-    const messageTimestamp = timestamp || new Date().toISOString();
-    addMessageToDOM(content, sender, messageTimestamp);
+const addMessage = useCallback(async (
+  content: string,
+  sender: 'user' | 'bot' | 'dentist',
+  timestamp?: string
+) => {
+  const messageTimestamp = timestamp || new Date().toISOString();
+  addMessageToDOM(content, sender, messageTimestamp);
 
-    const message = {
-      content,
-      sender,
-      timestamp: messageTimestamp,
-      sessionId: sessionStorage.getItem('current_session_id') || ''
-    };
-
-    // ⚠️ CRITICAL: Only save bot messages (user/dentist saved by server)
-    if (sender === 'bot' && contactId) {
-      const email = localStorage.getItem('user_email');
-      if (!email) {
-        console.warn('⚠️ No email found, cannot save bot message');
-        return;
-      }
-
-      try {
-        console.log('🔐 Setting RLS context for:', contactId, email);
-        await setUserContext(contactId, email);
-        await new Promise(resolve => setTimeout(resolve, 50));
-
-        console.log('💾 Saving bot message to Supabase');
-        const { error } = await supabase
-          .from('chat_messages')
-          .insert({
-            contact_id: contactId,
-            user_email: email,
-            session_id: sessionStorage.getItem('current_session_id'),
-            message: content,
-            sender: sender,
-            channel: 'webchat',
-            created_at: messageTimestamp
-          });
-
-        if (error) {
-          console.error('❌ Failed to save bot message:', error);
-        } else {
-          console.log('✅ Bot message saved successfully');
-        }
-      } catch (error) {
-        console.error('❌ Error saving bot message:', error);
-      }
+  // Save user AND bot messages
+  if ((sender === 'user' || sender === 'bot') && contactId) {
+    const email = localStorage.getItem('user_email');
+    if (!email) {
+      console.warn('⚠️ No email found, cannot save message');
+      return;
     }
-  }, [contactId, addMessageToDOM]);
 
-  const loadMessages = useCallback(async () => {
-    if (!contactId) return;
-
-    setIsLoading(true);
     try {
-      const email = localStorage.getItem('user_email');
-      if (!email) {
-        console.warn('⚠️ No email found, cannot load messages');
-        setIsLoading(false);
+      console.log('🔐 Setting RLS context for:', contactId, email);
+      
+      // ✅ CRITICAL FIX: Check if context was set successfully
+      const contextSet = await setUserContext(contactId, email);
+      
+      if (!contextSet) {
+        console.error('❌ Failed to set RLS context, cannot save message');
         return;
       }
+      
+      // ✅ Wait longer for RLS to propagate
+      await new Promise(resolve => setTimeout(resolve, 100));
 
-      console.log('🔐 Setting RLS context for loading messages:', contactId, email);
-      await setUserContext(contactId, email);
-
-      console.log('📚 Loading messages from Supabase');
+      console.log(`💾 Saving ${sender} message to Supabase`);
       const { data, error } = await supabase
         .from('chat_messages')
-        .select('*')
-        .eq('contact_id', contactId)
-        .order('created_at', { ascending: false })
-        .range(0, 24);
+        .insert({
+          contact_id: contactId,
+          user_email: email,
+          session_id: sessionStorage.getItem('current_session_id'),
+          message: content,
+          sender: sender,
+          channel: 'webchat',
+          created_at: messageTimestamp
+        })
+        .select(); // ✅ Add .select() to get the inserted data
 
       if (error) {
-        console.error('❌ Failed to load messages:', error);
-        throw error;
-      }
-
-      if (data && data.length > 0) {
-        console.log(`✅ Loaded ${data.length} messages`);
-        const recentMessages = data.reverse();
-        const loadedMessages: Message[] = recentMessages.map(msg => ({
-          id: msg.id,
-          content: msg.message,
-          sender: msg.sender === 'client' ? 'dentist' : msg.sender,
-          timestamp: msg.created_at,
-          sessionId: msg.session_id
-        }));
-
-        setMessages(loadedMessages);
+        console.error(`❌ Failed to save ${sender} message:`, error);
+        console.error('Error details:', JSON.stringify(error, null, 2));
       } else {
-        console.log('ℹ️ No messages found');
+        console.log(`✅ ${sender} message saved successfully:`, data);
       }
     } catch (error) {
-      console.error('❌ Error loading messages:', error);
-    } finally {
-      setIsLoading(false);
+      console.error(`❌ Error saving ${sender} message:`, error);
     }
-  }, [contactId]);
+  }
+}, [contactId, addMessageToDOM]);
+
+ const loadMessages = useCallback(async () => {
+  if (!contactId) {
+    console.warn('⚠️ No contactId, cannot load messages');
+    return;
+  }
+
+  setIsLoading(true);
+  try {
+    const email = localStorage.getItem('user_email');
+    if (!email) {
+      console.warn('⚠️ No email found, cannot load messages');
+      setIsLoading(false);
+      return;
+    }
+
+    console.log('🔐 Setting RLS context for loading messages:', contactId, email);
+    
+    // ✅ CRITICAL: Check if context set successfully
+    const contextSet = await setUserContext(contactId, email);
+    
+    if (!contextSet) {
+      console.error('❌ Failed to set RLS context for loading');
+      setIsLoading(false);
+      return;
+    }
+    
+    // ✅ Wait for RLS to propagate
+    await new Promise(resolve => setTimeout(resolve, 150));
+
+    console.log('📚 Loading messages from Supabase for:', contactId);
+    const { data, error } = await supabase
+      .from('chat_messages')
+      .select('*')
+      .eq('contact_id', contactId)
+      .order('created_at', { ascending: false })
+      .range(0, 24);
+
+    if (error) {
+      console.error('❌ Failed to load messages:', error);
+      console.error('Error details:', JSON.stringify(error, null, 2));
+      throw error;
+    }
+
+    if (data && data.length > 0) {
+      console.log(`✅ Loaded ${data.length} messages`);
+      const recentMessages = data.reverse();
+      const loadedMessages: Message[] = recentMessages.map(msg => ({
+        id: msg.id,
+        content: msg.message,
+        sender: msg.sender === 'client' ? 'dentist' : msg.sender,
+        timestamp: msg.created_at,
+        sessionId: msg.session_id
+      }));
+
+      setMessages(loadedMessages);
+      
+      // ✅ Clear duplicate tracking when loading fresh
+      processedIdsRef.current.clear();
+      processingRef.current.clear();
+    } else {
+      console.log('ℹ️ No messages found for contactId:', contactId);
+      console.log('💡 Check if messages exist in DB for this contact_id');
+    }
+  } catch (error) {
+    console.error('❌ Error loading messages:', error);
+  } finally {
+    setIsLoading(false);
+  }
+}, [contactId]);
 
   const clearMessages = useCallback(() => {
     setMessages([]);

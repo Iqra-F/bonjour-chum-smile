@@ -5,6 +5,11 @@ const SUPABASE_KEY = 'sb_publishable_QKwYCf7_uuRqSIzIopv91A_Y_kjKsho';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
+// ✅ ADD THIS - Expose to window for debugging
+if (typeof window !== 'undefined') {
+  (window as any).supabase = supabase;
+}
+
 export const setUserContext = async (contactId: string, email: string) => {
   if (!contactId || !email) {
     console.error('Missing credentials for setUserContext:', { contactId, email });

@@ -7,7 +7,7 @@ import { useMessages } from '../hooks/useMessages';
 import { useSession } from '../hooks/useSession';
 
 const WEBSOCKET_URL = 'http://localhost:5000';
-const INACTIVITY_TIMEOUT = 2 * 60 * 1000;
+const INACTIVITY_TIMEOUT = 5 * 60 * 1000; // ✅ Change from 2 to 5 minutes
 
 export const ChatWidget = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -18,38 +18,29 @@ export const ChatWidget = () => {
   const { sessionActive, startSession, updateActivity } = useSession();
   const { messages, addMessage, addMessageToDOM, loadMessages, clearMessages } = useMessages(contactId);
 
-  const { isConnected, sendMessage } = useWebSocket({
-    url: WEBSOCKET_URL,
-    contactId,
-    onMessage: async (data) => {
-      console.log('📩 Received message via WebSocket:', data);
-      
-      // ⚠️ CRITICAL: Skip user's own messages (already displayed optimistically)
-      if (data.sender === 'user') {
-        console.log('⚠️ Skipping own message from WebSocket');
-        return;
-      }
-      
-      const sender = data.sender === 'client' ? 'dentist' : data.sender;
-      
-      // Display and save bot messages
-      if (sender === 'bot') {
-        console.log('💾 Saving bot message to Supabase');
-        await addMessage(data.message, sender, data.timestamp);
-      } else {
-        // Just display dentist messages (already saved by server)
-        console.log('👨‍⚕️ Displaying dentist message (server already saved)');
-        addMessageToDOM(data.message, sender, data.timestamp);
-      }
-    },
-    onMessageSent: () => {
-      console.log('✅ Message sent confirmation');
-    },
-    onMessageError: (data) => {
-      console.error('❌ Message error:', data);
+const { isConnected, sendMessage } = useWebSocket({
+  url: WEBSOCKET_URL,
+  contactId,
+  onMessage: async (data) => {
+    console.log('📩 Received message via WebSocket:', data);
+    
+    // ⚠️ User messages already skipped in useWebSocket hook
+    
+    const sender = data.sender === 'client' ? 'dentist' : data.sender;
+    
+    // Only display dentist messages (bot handled by N8N webhook)
+    if (sender === 'dentist') {
+      console.log('👨‍⚕️ Displaying dentist message from CRM');
+      addMessageToDOM(data.message, sender, data.timestamp);
     }
-  });
-
+  },
+  onMessageSent: () => {
+    console.log('✅ Message sent confirmation (CRM received)');
+  },
+  onMessageError: (data) => {
+    console.error('❌ Message error:', data);
+  }
+});
   useEffect(() => {
     const storedContactId = localStorage.getItem('ghl_contact_id');
     const emailVerified = localStorage.getItem('email_verified');
@@ -137,6 +128,7 @@ export const ChatWidget = () => {
         <FormOverlay
           onComplete={handleFormComplete}
           onClose={handleClose}
+          clearMessages={clearMessages}
         />
       )}
     </div>

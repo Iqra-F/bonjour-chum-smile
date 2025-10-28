@@ -18,17 +18,37 @@ export const useWebSocket = ({
 }: UseWebSocketProps) => {
   const [isConnected, setIsConnected] = useState(false);
   const socketRef = useRef<Socket | null>(null);
+  
+  // ✅ Store callbacks in refs to avoid re-creating socket
+  const onMessageRef = useRef(onMessage);
+  const onMessageSentRef = useRef(onMessageSent);
+  const onMessageErrorRef = useRef(onMessageError);
+
+  // ✅ Update refs when callbacks change
+  useEffect(() => {
+    onMessageRef.current = onMessage;
+    onMessageSentRef.current = onMessageSent;
+    onMessageErrorRef.current = onMessageError;
+  }, [onMessage, onMessageSent, onMessageError]);
 
   useEffect(() => {
-    if (!contactId) return;
+    if (!contactId) {
+      console.log('⚠️ No contactId, skipping WebSocket connection');
+      return;
+    }
 
+    console.log('🔌 Initializing WebSocket connection to:', url);
+    
     const socket = io(url, {
       auth: { contactId },
-      transports: ['websocket', 'polling']
+      transports: ['websocket', 'polling'],
+      reconnection: true,
+      reconnectionDelay: 1000,
+      reconnectionAttempts: 5
     });
 
     socket.on('connect', () => {
-      console.log('✅ WebSocket connected');
+      console.log('✅ WebSocket connected, socket ID:', socket.id);
       setIsConnected(true);
     });
 
@@ -38,36 +58,53 @@ export const useWebSocket = ({
     });
 
     socket.on('connect_error', (error) => {
-      console.error('❌ Connection error:', error);
+      console.error('❌ Connection error:', error.message);
       setIsConnected(false);
     });
 
     socket.on('new_message', (data) => {
-      // ⚠️ CRITICAL: Skip user's own messages
+      console.log('📩 Received new_message:', data);
+      
+      // Skip user's own messages
       if (data.sender === 'user') {
-        console.log('⚠️ Skipping own message from WebSocket');
+        console.log('⚠️ Skipping own message');
         return;
       }
-      onMessage(data);
+      
+      onMessageRef.current(data);
     });
 
-    socket.on('message_sent', onMessageSent);
-    socket.on('message_error', onMessageError);
+    socket.on('message_sent', (data) => {
+      console.log('✅ Received message_sent confirmation');
+      onMessageSentRef.current(data);
+    });
+    
+    socket.on('message_error', (data) => {
+      console.error('❌ Received message_error:', data);
+      onMessageErrorRef.current(data);
+    });
 
     socketRef.current = socket;
 
     return () => {
+      console.log('🧹 Cleaning up WebSocket connection');
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [url, contactId, onMessage, onMessageSent, onMessageError]);
+  }, [url, contactId]); // ✅ Only url and contactId as dependencies
 
   const sendMessage = useCallback((content: string) => {
-    if (!socketRef.current || !isConnected) {
-      console.error('WebSocket not connected');
+    if (!socketRef.current) {
+      console.error('❌ Socket ref is null');
+      return;
+    }
+    
+    if (!isConnected) {
+      console.error('❌ WebSocket not connected, state:', isConnected);
       return;
     }
 
+    console.log('📤 Emitting send_message:', content);
     socketRef.current.emit('send_message', { content });
   }, [isConnected]);
 

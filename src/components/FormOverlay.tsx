@@ -7,11 +7,12 @@ import { QuickVerificationForm } from './forms/QuickVerificationForm';
 interface FormOverlayProps {
   onComplete: (contactId: string) => void;
   onClose: () => void;
+  clearMessages: () => void; // ✅ Added to interface
 }
 
 type FormType = 'email' | 'registration' | 'verification' | 'quick';
 
-export const FormOverlay = ({ onComplete, onClose }: FormOverlayProps) => {
+export const FormOverlay = ({ onComplete, onClose, clearMessages }: FormOverlayProps) => {
   const [currentForm, setCurrentForm] = useState<FormType>('email');
   const [tempEmail, setTempEmail] = useState('');
   const [tempName, setTempName] = useState('');
@@ -34,6 +35,37 @@ export const FormOverlay = ({ onComplete, onClose }: FormOverlayProps) => {
       setCurrentForm('email');
     }
   }, []);
+
+  // ✅ NEW: Handler for switching users
+  const handleSwitchUser = () => {
+    console.log('🔄 User clicked "I\'m someone else"');
+    
+    // Clear all localStorage data
+    localStorage.removeItem('ghl_contact_id');
+    localStorage.removeItem('email_verified');
+    localStorage.removeItem('verification_timestamp');
+    localStorage.removeItem('user_name');
+    console.log('✅ localStorage cleared');
+    
+    // Clear session storage
+    sessionStorage.removeItem('chat_session_active');
+    sessionStorage.removeItem('session_active');
+    sessionStorage.removeItem('last_activity');
+    console.log('✅ sessionStorage cleared');
+    
+    // Clear messages from chat
+    clearMessages();
+    console.log('✅ Messages cleared');
+    
+    // Reset form state
+    setTempEmail('');
+    setTempName('');
+    setTempContactId('');
+    
+    // Switch to email form
+    setCurrentForm('email');
+    console.log('✅ Switched to email form');
+  };
 
   return (
     <div className="fixed inset-0 bg-white/98 backdrop-blur-sm flex items-center justify-center z-[99999] overflow-y-auto">
@@ -76,7 +108,7 @@ export const FormOverlay = ({ onComplete, onClose }: FormOverlayProps) => {
           <QuickVerificationForm
             userName={tempName}
             onYes={() => onComplete(tempContactId)}
-            onNo={() => setCurrentForm('email')}
+            onNo={handleSwitchUser} // ✅ CHANGED: Now uses handleSwitchUser
           />
         )}
       </div>
