@@ -1,0 +1,4 @@
+project_id = "qdrxmkfcajqenzdxejhp"
+
+[functions.save-bot-message]
+verify_jwt = false

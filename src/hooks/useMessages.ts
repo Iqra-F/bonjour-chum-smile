@@ -65,10 +65,9 @@ const addMessage = useCallback(async (
       // Give PostgREST a moment to apply context
       await new Promise(resolve => setTimeout(resolve, 100));
 
-      console.log(`💾 Saving ${sender} message to Supabase`);
-      const { data, error } = await supabase
-        .from('chat_messages')
-        .insert({
+      console.log('💾 Saving bot message via Edge Function');
+      const { data, error } = await supabase.functions.invoke('save-bot-message', {
+        body: {
           contact_id: freshContactId,
           user_email: email,
           session_id: sessionStorage.getItem('current_session_id'),
@@ -76,14 +75,13 @@ const addMessage = useCallback(async (
           sender: sender,
           channel: 'webchat',
           created_at: messageTimestamp
-        })
-        .select();
+        }
+      });
 
       if (error) {
-        console.error(`❌ Failed to save ${sender} message:`, error);
-        console.error('Error details:', JSON.stringify(error, null, 2));
+        console.error(`❌ Failed to save ${sender} message via function:`, error);
       } else {
-        console.log(`✅ ${sender} message saved successfully:`, data);
+        console.log(`✅ ${sender} message saved successfully via function:`, data);
       }
     } catch (error) {
       console.error(`❌ Error saving ${sender} message:`, error);
@@ -130,7 +128,7 @@ const addMessage = useCallback(async (
       .select('*')
       .eq('contact_id', freshContactId) // ✅ Use FRESH contactId
       .order('created_at', { ascending: false })
-      .range(0, 24);
+      .range(0, 99);
 
     if (error) {
       console.error('❌ Failed to load messages:', error);
