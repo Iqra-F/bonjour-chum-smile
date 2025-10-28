@@ -48,33 +48,31 @@ const addMessage = useCallback(async (
   const messageTimestamp = timestamp || new Date().toISOString();
   addMessageToDOM(content, sender, messageTimestamp);
 
-  // Save user AND bot messages
-  if ((sender === 'user' || sender === 'bot') && contactId) {
-    const email = localStorage.getItem('user_email');
-    if (!email) {
-      console.warn('⚠️ No email found, cannot save message');
-      return;
-    }
+  // ✅ CRITICAL: Use FRESH contact_id from localStorage, NOT stale prop
+  const freshContactId = localStorage.getItem('ghl_contact_id');
+  const email = localStorage.getItem('user_email');
 
+  // Save user AND bot messages
+  if ((sender === 'user' || sender === 'bot') && freshContactId && email) {
     try {
-      console.log('🔐 Setting RLS context for:', contactId, email);
+      console.log('🔐 Setting RLS context for:', freshContactId, email);
       
-      // ✅ CRITICAL FIX: Check if context was set successfully
-      const contextSet = await setUserContext(contactId, email);
+      // ✅ Set context with FRESH contactId
+      const contextSet = await setUserContext(freshContactId, email);
       
       if (!contextSet) {
         console.error('❌ Failed to set RLS context, cannot save message');
         return;
       }
       
-      // ✅ Wait longer for RLS to propagate
+      // ✅ Wait for RLS to propagate
       await new Promise(resolve => setTimeout(resolve, 100));
 
       console.log(`💾 Saving ${sender} message to Supabase`);
       const { data, error } = await supabase
         .from('chat_messages')
         .insert({
-          contact_id: contactId,
+          contact_id: freshContactId, // ✅ Use FRESH contactId
           user_email: email,
           session_id: sessionStorage.getItem('current_session_id'),
           message: content,
@@ -82,7 +80,7 @@ const addMessage = useCallback(async (
           channel: 'webchat',
           created_at: messageTimestamp
         })
-        .select(); // ✅ Add .select() to get the inserted data
+        .select();
 
       if (error) {
         console.error(`❌ Failed to save ${sender} message:`, error);
@@ -94,28 +92,31 @@ const addMessage = useCallback(async (
       console.error(`❌ Error saving ${sender} message:`, error);
     }
   }
-}, [contactId, addMessageToDOM]);
+}, [addMessageToDOM]);
 
  const loadMessages = useCallback(async () => {
-  if (!contactId) {
+  // ✅ CRITICAL: Use FRESH contact_id from localStorage, NOT stale prop
+  const freshContactId = localStorage.getItem('ghl_contact_id');
+  const email = localStorage.getItem('user_email');
+  
+  if (!freshContactId) {
     console.warn('⚠️ No contactId, cannot load messages');
     return;
   }
 
   setIsLoading(true);
   try {
-    const email = localStorage.getItem('user_email');
     if (!email) {
       console.warn('⚠️ No email found, cannot load messages');
       setIsLoading(false);
       return;
     }
 
-    console.log('🔐 Setting RLS context for loading messages:', contactId, email);
-    console.log('📊 Stored contact_id in localStorage:', localStorage.getItem('ghl_contact_id'));
+    console.log('🔐 Setting RLS context for loading messages:', freshContactId, email);
+    console.log('📊 Stored contact_id in localStorage:', freshContactId);
     
-    // ✅ CRITICAL: Check if context set successfully
-    const contextSet = await setUserContext(contactId, email);
+    // ✅ Set context with FRESH contactId
+    const contextSet = await setUserContext(freshContactId, email);
     
     if (!contextSet) {
       console.error('❌ Failed to set RLS context for loading');
@@ -126,11 +127,11 @@ const addMessage = useCallback(async (
     // ✅ Wait for RLS to propagate
     await new Promise(resolve => setTimeout(resolve, 150));
 
-    console.log('📚 Loading messages from Supabase for:', contactId);
+    console.log('📚 Loading messages from Supabase for:', freshContactId);
     const { data, error } = await supabase
       .from('chat_messages')
       .select('*')
-      .eq('contact_id', contactId)
+      .eq('contact_id', freshContactId) // ✅ Use FRESH contactId
       .order('created_at', { ascending: false })
       .range(0, 24);
 
@@ -165,7 +166,7 @@ const addMessage = useCallback(async (
   } finally {
     setIsLoading(false);
   }
-}, [contactId]);
+}, []); // ✅ Remove contactId dependency - use fresh value from localStorage
 
   const clearMessages = useCallback(() => {
     setMessages([]);
