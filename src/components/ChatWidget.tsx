@@ -79,13 +79,19 @@ const { isConnected, sendMessage } = useWebSocket({
   };
 
   const handleFormComplete = (newContactId: string) => {
+    console.log('📋 Form complete with contact_id:', newContactId);
     setContactId(newContactId);
     setShowForm(false);
     startSession();
-    loadMessages();
     sessionStorage.setItem('chat_session_active', 'true');
     sessionStorage.setItem('session_active', 'true');
     sessionStorage.setItem('last_activity', Date.now().toString());
+    
+    // Wait for contactId state to update before loading
+    setTimeout(() => {
+      console.log('📚 Attempting to load messages for contact_id:', newContactId);
+      loadMessages();
+    }, 100);
   };
 
   const handleClose = () => {

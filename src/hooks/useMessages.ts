@@ -112,6 +112,7 @@ const addMessage = useCallback(async (
     }
 
     console.log('🔐 Setting RLS context for loading messages:', contactId, email);
+    console.log('📊 Stored contact_id in localStorage:', localStorage.getItem('ghl_contact_id'));
     
     // ✅ CRITICAL: Check if context set successfully
     const contextSet = await setUserContext(contactId, email);
