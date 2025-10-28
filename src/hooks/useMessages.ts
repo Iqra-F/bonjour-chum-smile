@@ -48,8 +48,8 @@ const addMessage = useCallback(async (
   const messageTimestamp = timestamp || new Date().toISOString();
   addMessageToDOM(content, sender, messageTimestamp);
 
-  // Save user and bot messages directly to Supabase
-  if ((sender === 'user' || sender === 'bot') && contactId) {
+  // ✅ ONLY save bot messages (user messages saved by backend via WebSocket)
+  if (sender === 'bot' && contactId) {
     const email = localStorage.getItem('user_email');
     if (!email) {
       console.warn('⚠️ No email found');

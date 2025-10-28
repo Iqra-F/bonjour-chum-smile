@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { X, Send } from 'lucide-react';
 import { MessageList } from './MessageList';
+import { TypingIndicator } from './TypingIndicator';
 import { Message } from '../types/chat';
 
 interface ChatWindowProps {
@@ -58,6 +59,7 @@ export const ChatWindow = ({
 }: ChatWindowProps) => {
   const [inputValue, setInputValue] = useState('');
   const [isSending, setIsSending] = useState(false);
+  const [isTyping, setIsTyping] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -80,17 +82,19 @@ const handleSend = async () => {
 
   console.log('📤 User sending message:', message);
   
-  // Step 1: Save user message
+  // Step 1: Display user message immediately (backend will save via WebSocket)
   await addMessage(message, 'user');
   
-  // Step 2: Emit to WebSocket (if connected)
+  // Step 2: Emit to WebSocket (backend saves user message here)
   if (isConnected) {
     console.log('📡 Emitting via WebSocket');
     onSendMessage(message);
   }
   
-  // Step 3: Get bot response
+  // Step 3: Show typing indicator and get bot response
+  setIsTyping(true);
   const botResponse = await triggerBotResponse(message, contactId);
+  setIsTyping(false);
   
   if (botResponse) {
     console.log('🔍 Raw bot response:', botResponse);
@@ -174,7 +178,10 @@ const handleSend = async () => {
         </button>
       </div>
 
-      <MessageList messages={messages} />
+      <div className="flex-1 p-5 overflow-y-auto bg-gradient-to-b from-slate-50 to-slate-100">
+        <MessageList messages={messages} />
+        {isTyping && <TypingIndicator />}
+      </div>
 
       <div className="p-5 border-t border-slate-200 bg-white">
         <div className="flex items-end gap-2">
