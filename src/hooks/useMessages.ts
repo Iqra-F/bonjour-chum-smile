@@ -48,120 +48,115 @@ const addMessage = useCallback(async (
   const messageTimestamp = timestamp || new Date().toISOString();
   addMessageToDOM(content, sender, messageTimestamp);
 
-  // Use fresh values from localStorage to avoid stale state
-  const freshContactId = localStorage.getItem('ghl_contact_id');
-  const email = localStorage.getItem('user_email');
+  // Save user and bot messages directly to Supabase
+  if ((sender === 'user' || sender === 'bot') && contactId) {
+    const email = localStorage.getItem('user_email');
+    if (!email) {
+      console.warn('⚠️ No email found');
+      return;
+    }
 
-  // Only save bot messages on the client (server saves user/dentist)
-  if (sender === 'bot' && freshContactId && email) {
     try {
-      console.log('🔐 Setting RLS context for:', freshContactId, email);
-      const contextSet = await setUserContext(freshContactId, email);
+      console.log('🔐 Setting RLS context for:', contactId, email);
+      const contextSet = await setUserContext(contactId, email);
       if (!contextSet) {
-        console.error('❌ Failed to set RLS context, cannot save message');
+        console.error('❌ RLS context failed');
         return;
       }
 
-      // Give PostgREST a moment to apply context
-      await new Promise(resolve => setTimeout(resolve, 100));
+      // Wait for RLS to propagate
+      await new Promise((resolve) => setTimeout(resolve, 150));
 
-      console.log('💾 Saving bot message via Edge Function');
-      const { data, error } = await supabase.functions.invoke('save-bot-message', {
-        body: {
-          contact_id: freshContactId,
+      console.log(`💾 Saving ${sender} message directly to Supabase`);
+      const { data, error } = await supabase
+        .from('chat_messages')
+        .insert({
+          contact_id: contactId,
           user_email: email,
           session_id: sessionStorage.getItem('current_session_id'),
           message: content,
           sender: sender,
           channel: 'webchat',
-          created_at: messageTimestamp
-        }
-      });
+          created_at: messageTimestamp,
+        })
+        .select();
 
       if (error) {
-        console.error(`❌ Failed to save ${sender} message via function:`, error);
+        console.error(`❌ Failed to save ${sender} message:`, error);
+        console.error('Error details:', JSON.stringify(error, null, 2));
       } else {
-        console.log(`✅ ${sender} message saved successfully via function:`, data);
+        console.log(`✅ ${sender} message saved successfully`);
       }
     } catch (error) {
       console.error(`❌ Error saving ${sender} message:`, error);
     }
   }
-}, [addMessageToDOM]);
+}, [addMessageToDOM, contactId]);
 
  const loadMessages = useCallback(async () => {
-  // ✅ CRITICAL: Use FRESH contact_id from localStorage, NOT stale prop
-  const freshContactId = localStorage.getItem('ghl_contact_id');
-  const email = localStorage.getItem('user_email');
-  
-  if (!freshContactId) {
-    console.warn('⚠️ No contactId, cannot load messages');
+  if (!contactId) {
+    console.error('❌ No contactId provided to loadMessages');
     return;
   }
 
   setIsLoading(true);
+  
   try {
+    const email = localStorage.getItem('user_email');
     if (!email) {
-      console.warn('⚠️ No email found, cannot load messages');
+      console.error('❌ No email in localStorage');
       setIsLoading(false);
       return;
     }
 
-    console.log('🔐 Setting RLS context for loading messages:', freshContactId, email);
-    console.log('📊 Stored contact_id in localStorage:', freshContactId);
-    
-    // ✅ Set context with FRESH contactId
-    const contextSet = await setUserContext(freshContactId, email);
+    console.log('🔐 Setting RLS context for loading:', contactId, email);
+    const contextSet = await setUserContext(contactId, email);
     
     if (!contextSet) {
-      console.error('❌ Failed to set RLS context for loading');
+      console.error('❌ RLS context failed for loading');
       setIsLoading(false);
       return;
     }
     
-    // ✅ Wait for RLS to propagate
     await new Promise(resolve => setTimeout(resolve, 150));
 
-    console.log('📚 Loading messages from Supabase for:', freshContactId);
+    console.log('📚 Loading messages for contactId:', contactId);
     const { data, error } = await supabase
       .from('chat_messages')
       .select('*')
-      .eq('contact_id', freshContactId) // ✅ Use FRESH contactId
+      .eq('contact_id', contactId)
       .order('created_at', { ascending: false })
-      .range(0, 99);
+      .range(0, 24);
 
     if (error) {
-      console.error('❌ Failed to load messages:', error);
+      console.error('❌ Load error:', error);
       console.error('Error details:', JSON.stringify(error, null, 2));
-      throw error;
+      setIsLoading(false);
+      return;
     }
 
     if (data && data.length > 0) {
       console.log(`✅ Loaded ${data.length} messages`);
-      const recentMessages = data.reverse();
-      const loadedMessages: Message[] = recentMessages.map(msg => ({
+      const loadedMessages: Message[] = data.reverse().map(msg => ({
         id: msg.id,
-        content: (msg as any).message ?? (msg as any).content ?? (msg as any).text ?? '',
+        content: msg.message,
         sender: msg.sender === 'client' ? 'dentist' : msg.sender,
         timestamp: msg.created_at,
         sessionId: msg.session_id
       }));
 
       setMessages(loadedMessages);
-      
-      // ✅ Clear duplicate tracking when loading fresh
       processedIdsRef.current.clear();
       processingRef.current.clear();
     } else {
-      console.log('ℹ️ No messages found for contactId:', contactId);
-      console.log('💡 Check if messages exist in DB for this contact_id');
+      console.log('ℹ️ No messages found in DB for:', contactId);
     }
   } catch (error) {
-    console.error('❌ Error loading messages:', error);
+    console.error('❌ Exception loading messages:', error);
   } finally {
     setIsLoading(false);
   }
-}, []); // ✅ Remove contactId dependency - use fresh value from localStorage
+}, [contactId]);
 
   const clearMessages = useCallback(() => {
     setMessages([]);
