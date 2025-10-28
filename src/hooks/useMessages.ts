@@ -57,59 +57,63 @@ const addMessage = useCallback(async (
     }
 
     try {
-      console.log('=== SAVE MESSAGE DEBUG ===');
-      console.log('Sender:', sender);
-      console.log('ContactId:', contactId);
-      console.log('Email:', email);
-      console.log('Content preview:', content.substring(0, 50));
-      console.log('SessionId:', sessionStorage.getItem('current_session_id'));
-      
-      console.log('🔐 Calling setUserContext...');
+      console.log(`🔐 Setting RLS context for ${sender}...`);
       const contextSet = await setUserContext(contactId, email);
-      console.log('🔐 setUserContext result:', contextSet);
       
       if (!contextSet) {
-        console.error('❌ RLS context failed - setUserContext returned false');
-        console.log('=== END SAVE DEBUG ===');
+        console.error('❌ RLS context failed');
         return;
       }
 
-      console.log('⏳ Waiting 150ms for RLS propagation...');
-      await new Promise((resolve) => setTimeout(resolve, 150));
+      // ✅ CRITICAL: Increase wait time for RLS propagation
+      await new Promise((resolve) => setTimeout(resolve, 400)); // Changed from 150ms
 
-      console.log(`💾 Attempting Supabase insert for ${sender} message...`);
+      console.log(`💾 Saving ${sender} message to Supabase...`);
       
-      const insertPayload = {
-        contact_id: contactId,
-        user_email: email,
-        session_id: sessionStorage.getItem('current_session_id'),
-        message: content,
-        sender: sender,
-        channel: 'webchat',
-        created_at: messageTimestamp,
-      };
-      
-      console.log('Insert payload:', insertPayload);
-      
-      const { data, error } = await supabase
-        .from('chat_messages')
-        .insert(insertPayload)
-        .select();
+      // ✅ Add retry mechanism
+      let attempts = 0;
+      let saved = false;
+      let lastError = null;
 
-      if (error) {
-        console.error(`❌ Supabase insert FAILED for ${sender}:`, error);
-        console.error('Error code:', error.code);
-        console.error('Error message:', error.message);
-        console.error('Error hint:', error.hint);
-        console.error('Full error:', JSON.stringify(error, null, 2));
-      } else {
-        console.log(`✅ ${sender} message saved successfully!`);
-        console.log('Saved data:', data);
+      while (attempts < 3 && !saved) {
+        attempts++;
+        
+        const { data, error } = await supabase
+          .from('chat_messages')
+          .insert({
+            contact_id: contactId,
+            user_email: email,
+            session_id: sessionStorage.getItem('current_session_id'),
+            message: content,
+            sender: sender,
+            channel: 'webchat',
+            created_at: messageTimestamp,
+          })
+          .select();
+
+        if (error) {
+          lastError = error;
+          console.warn(`⚠️ Save attempt ${attempts} failed:`, error.message);
+          
+          if (attempts < 3) {
+            // Wait and retry with fresh RLS context
+            console.log(`🔄 Retrying in 200ms...`);
+            await new Promise((resolve) => setTimeout(resolve, 200));
+            await setUserContext(contactId, email);
+            await new Promise((resolve) => setTimeout(resolve, 200));
+          }
+        } else {
+          saved = true;
+          console.log(`✅ ${sender} message saved successfully on attempt ${attempts}`);
+        }
       }
-      console.log('=== END SAVE DEBUG ===');
+
+      if (!saved && lastError) {
+        console.error(`❌ Failed to save ${sender} message after 3 attempts:`, lastError);
+      }
+      
     } catch (error) {
-      console.error(`❌ Exception saving ${sender} message:`, error);
-      console.log('=== END SAVE DEBUG ===');
+      console.error(`❌ Error saving ${sender} message:`, error);
     }
   }
 }, [addMessageToDOM, contactId]);
