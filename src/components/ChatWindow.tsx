@@ -235,7 +235,7 @@ const handleSend = async () => {
         {messages.length > 5 && (
           <button
             onClick={scrollToTop}
-            className="fixed bottom-44 right-8 w-10 h-10 rounded-full bg-emerald-500 text-white shadow-lg hover:bg-emerald-600 transition-all hover:scale-110 flex items-center justify-center z-10"
+            className="fixed bottom-48 right-12 w-10 h-10 rounded-full bg-emerald-500 text-white shadow-lg hover:bg-emerald-600 transition-all hover:scale-110 flex items-center justify-center z-10"
             aria-label="Scroll to top"
           >
             <ArrowUp className="w-5 h-5" />
