@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { X, Send } from 'lucide-react';
+import { X, Send, ArrowUp } from 'lucide-react';
 import { MessageList } from './MessageList';
 import { TypingIndicator } from './TypingIndicator';
 import { Message } from '../types/chat';
@@ -61,6 +61,7 @@ export const ChatWindow = ({
   const [isSending, setIsSending] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const prevMessageCountRef = useRef(messages.length);
 
@@ -206,6 +207,13 @@ const handleSend = async () => {
     }
   };
 
+  const scrollToTop = () => {
+    messagesContainerRef.current?.scrollTo({
+      top: 0,
+      behavior: 'smooth'
+    });
+  };
+
   return (
     <div className="absolute bottom-20 right-0 w-[530px] max-w-[calc(100vw-40px)] h-[550px] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-white/20 animate-slideUp">
       <div className="bg-gradient-to-br from-emerald-200 to-emerald-400 text-[#112359] px-5 py-3 flex items-center justify-between relative overflow-hidden">
@@ -220,9 +228,19 @@ const handleSend = async () => {
         </button>
       </div>
 
-      <div className="flex-1 p-5 overflow-y-auto bg-gradient-to-b from-slate-50 to-slate-100">
+      <div ref={messagesContainerRef} className="flex-1 p-5 overflow-y-auto bg-gradient-to-b from-slate-50 to-slate-100 relative">
         <MessageList messages={messages} />
         {isTyping && <TypingIndicator />}
+        
+        {messages.length > 5 && (
+          <button
+            onClick={scrollToTop}
+            className="fixed bottom-32 right-8 w-10 h-10 rounded-full bg-emerald-500 text-white shadow-lg hover:bg-emerald-600 transition-all hover:scale-110 flex items-center justify-center z-10"
+            aria-label="Scroll to top"
+          >
+            <ArrowUp className="w-5 h-5" />
+          </button>
+        )}
       </div>
 
       <div className="p-5 border-t border-slate-200 bg-white">
