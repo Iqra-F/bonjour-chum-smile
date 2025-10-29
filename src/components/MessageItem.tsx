@@ -25,7 +25,7 @@ export const MessageItem = ({ message }: MessageItemProps) => {
   if (message.sender === 'user') {
     return (
       <div className="mb-4 flex justify-end animate-messageSlide">
-        <div className="bg-gradient-to-br from-emerald-100 to-emerald-200 text-[#112359] px-4 py-3 rounded-[18px] max-w-[80%] shadow-sm border border-black/5">
+        <div className="bg-gradient-to-br from-emerald-100 to-emerald-200 text-[#112359] px-4 py-3 rounded-[18px] max-w-[80%] shadow-sm border border-black/5 break-words overflow-wrap-anywhere">
           <div dangerouslySetInnerHTML={{ __html: message.content }} />
           <div className="text-[11px] text-slate-600 mt-1 opacity-70 text-right">{timeStr}</div>
         </div>
@@ -39,7 +39,7 @@ export const MessageItem = ({ message }: MessageItemProps) => {
         <div className="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-300 to-emerald-500 flex items-center justify-center flex-shrink-0">
           <Bot className="w-4 h-4 text-[#112359]" />
         </div>
-        <div className="bg-[#b8f5e8] text-[#112359] px-4 py-3 rounded-[18px] max-w-[80%] shadow-sm border border-black/5">
+        <div className="bg-[#b8f5e8] text-[#112359] px-4 py-3 rounded-[18px] max-w-[80%] shadow-sm border border-black/5 break-words overflow-wrap-anywhere">
           <div dangerouslySetInnerHTML={{ __html: message.content }} />
           <div className="text-[11px] text-slate-600 mt-1 opacity-70">{timeStr}</div>
         </div>
@@ -53,7 +53,7 @@ export const MessageItem = ({ message }: MessageItemProps) => {
         <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center flex-shrink-0">
           <User className="w-[18px] h-[18px] text-white" />
         </div>
-        <div className="bg-blue-100 text-[#112359] px-4 py-3 rounded-[18px] max-w-[80%] shadow-sm border border-blue-200/20">
+        <div className="bg-blue-100 text-[#112359] px-4 py-3 rounded-[18px] max-w-[80%] shadow-sm border border-blue-200/20 break-words overflow-wrap-anywhere">
           <div dangerouslySetInnerHTML={{ __html: message.content }} />
           <div className="text-[11px] text-slate-600 mt-1 opacity-70">{timeStr}</div>
         </div>

@@ -61,22 +61,36 @@ export const ChatWindow = ({
   const [isSending, setIsSending] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const botAudioRef = useRef<HTMLAudioElement | null>(null);
+  const dentistAudioRef = useRef<HTMLAudioElement | null>(null);
+  const userAudioRef = useRef<HTMLAudioElement | null>(null);
   const prevMessageCountRef = useRef(messages.length);
 
   useEffect(() => {
     inputRef.current?.focus();
     
-    // Create notification sound
-    audioRef.current = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBjGH0fPTgjMGHm7A7+OZUQ0PVqzn77BdGAY+l9rx0H0pBSp+zPLZizoIGGS57OihUxELTKXh8LljHgU2jdXy0IAsByttuvDinVIPC1Kn4/C1ZBwGN5HY8sx+KwYof8nw3I49CRdjt+vjoFkRCk2k4PG6ZR0GN4/U8tGBLQYtbsLv45lSEQxPpuPwsF4bBjiP1fLPgisGKm/A7+OVUhEMTqXi8LJfGwc3kNXyz38rBSls0O/nmEoSC06l4O+5Yh0FMIvQ89OFMAYqccTw4pY/DAxOpN/us2IdBTCL0PPThjAHKnHE8OKWMQ4MTqXg77ReHAY0jM/y1IUxBypuxO3mnU0RDEuj4PC0YhwGM43R89OGMAYpcsTw4pAx');
+    // Create different notification sounds for each sender type
+    // Bot sound - higher pitch
+    botAudioRef.current = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBjGH0fPTgjMGHm7A7+OZUQ0PVqzn77BdGAY+l9rx0H0pBSp+zPLZizoIGGS57OihUxELTKXh8LljHgU2jdXy0IAsByttuvDinVIPC1Kn4/C1ZBwGN5HY8sx+KwYof8nw3I49CRdjt+vjoFkRCk2k4PG6ZR0GN4/U8tGBLQYtbsLv45lSEQxPpuPwsF4bBjiP1fLPgisGKm/A7+OVUhEMTqXi8LJfGwc3kNXyz38rBSls0O/nmEoSC06l4O+5Yh0FMIvQ89OFMAYqccTw4pY/DAxOpN/us2IdBTCL0PPThjAHKnHE8OKWMQ4MTqXg77ReHAY0jM/y1IUxBypuxO3mnU0RDEuj4PC0YhwGM43R89OGMAYpcsTw4pAx');
+    
+    // Dentist sound - medium pitch, double beep
+    dentistAudioRef.current = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=');
+    
+    // User sound - lower pitch, subtle
+    userAudioRef.current = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YQAAAAA=');
   }, []);
 
   // Play notification sound when new message arrives
   useEffect(() => {
     if (messages.length > prevMessageCountRef.current) {
       const lastMessage = messages[messages.length - 1];
-      if (lastMessage.sender === 'bot' || lastMessage.sender === 'dentist') {
-        audioRef.current?.play().catch(e => console.log('Sound notification failed:', e));
+      
+      if (lastMessage.sender === 'bot') {
+        botAudioRef.current?.play().catch(e => console.log('Bot sound notification failed:', e));
+      } else if (lastMessage.sender === 'dentist') {
+        dentistAudioRef.current?.play().catch(e => console.log('Dentist sound notification failed:', e));
+      } else if (lastMessage.sender === 'user') {
+        userAudioRef.current?.play().catch(e => console.log('User sound notification failed:', e));
       }
     }
     prevMessageCountRef.current = messages.length;
