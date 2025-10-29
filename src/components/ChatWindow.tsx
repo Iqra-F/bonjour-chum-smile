@@ -61,10 +61,26 @@ export const ChatWindow = ({
   const [isSending, setIsSending] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const prevMessageCountRef = useRef(messages.length);
 
   useEffect(() => {
     inputRef.current?.focus();
+    
+    // Create notification sound
+    audioRef.current = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBjGH0fPTgjMGHm7A7+OZUQ0PVqzn77BdGAY+l9rx0H0pBSp+zPLZizoIGGS57OihUxELTKXh8LljHgU2jdXy0IAsByttuvDinVIPC1Kn4/C1ZBwGN5HY8sx+KwYof8nw3I49CRdjt+vjoFkRCk2k4PG6ZR0GN4/U8tGBLQYtbsLv45lSEQxPpuPwsF4bBjiP1fLPgisGKm/A7+OVUhEMTqXi8LJfGwc3kNXyz38rBSls0O/nmEoSC06l4O+5Yh0FMIvQ89OFMAYqccTw4pY/DAxOpN/us2IdBTCL0PPThjAHKnHE8OKWMQ4MTqXg77ReHAY0jM/y1IUxBypuxO3mnU0RDEuj4PC0YhwGM43R89OGMAYpcsTw4pAx');
   }, []);
+
+  // Play notification sound when new message arrives
+  useEffect(() => {
+    if (messages.length > prevMessageCountRef.current) {
+      const lastMessage = messages[messages.length - 1];
+      if (lastMessage.sender === 'bot' || lastMessage.sender === 'dentist') {
+        audioRef.current?.play().catch(e => console.log('Sound notification failed:', e));
+      }
+    }
+    prevMessageCountRef.current = messages.length;
+  }, [messages]);
 
 const handleSend = async () => {
   const message = inputValue.trim();
@@ -165,10 +181,7 @@ const handleSend = async () => {
     <div className="absolute bottom-20 right-0 w-[530px] max-w-[calc(100vw-40px)] h-[550px] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-white/20 animate-slideUp">
       <div className="bg-gradient-to-br from-emerald-200 to-emerald-400 text-[#112359] px-5 py-3 flex items-center justify-between relative overflow-hidden">
         <div className="relative z-10">
-          <div className="text-base font-semibold mb-0.5">OmniDent AI</div>
-          <div className="text-xs opacity-90">
-            {isConnected ? '🟢 Live' : '🟡 Offline'}
-          </div>
+          <div className="text-base font-semibold">OmniDent AI</div>
         </div>
         <button
           onClick={onClose}

@@ -160,8 +160,7 @@ const addMessage = useCallback(async (
       .from('chat_messages')
       .select('*')
       .eq('contact_id', contactId)
-      .order('created_at', { ascending: false })
-      .range(0, 24);
+      .order('created_at', { ascending: false });
 
     console.log('Query completed');
     console.log('Error:', error);
