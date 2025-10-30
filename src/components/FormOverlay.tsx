@@ -32,6 +32,10 @@ export const FormOverlay = ({ onComplete, onClose, clearMessages }: FormOverlayP
       setTempName(userName);
       setTempContactId(contactId);
     } else {
+      // Clear any stale temp data on mount
+      setTempEmail('');
+      setTempName('');
+      setTempContactId('');
       setCurrentForm('email');
     }
   }, []);

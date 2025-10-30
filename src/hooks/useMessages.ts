@@ -5,8 +5,11 @@ import { supabase, setUserContext } from '../lib/supabase';
 export const useMessages = (contactId: string | null) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const [offset, setOffset] = useState(0);
   const processedIdsRef = useRef<Set<string>>(new Set());
   const processingRef = useRef<Map<string, boolean>>(new Map());
+  const MESSAGES_PER_PAGE = 25;
 
   const addMessageToDOM = useCallback((
     content: string,
@@ -118,7 +121,7 @@ const addMessage = useCallback(async (
   }
 }, [addMessageToDOM, contactId]);
 
- const loadMessages = useCallback(async () => {
+ const loadMessages = useCallback(async (loadMore = false) => {
   if (!contactId) {
     console.error('❌ No contactId provided to loadMessages');
     return;
@@ -134,51 +137,39 @@ const addMessage = useCallback(async (
       return;
     }
 
+    const currentOffset = loadMore ? offset : 0;
     console.log('=== LOAD MESSAGES DEBUG ===');
+    console.log('Load more:', loadMore);
+    console.log('Offset:', currentOffset);
     console.log('Hook contactId:', contactId);
-    console.log('localStorage ghl_contact_id:', localStorage.getItem('ghl_contact_id'));
-    console.log('localStorage user_email:', email);
     
     console.log('🔐 Setting RLS context for loading...');
     const contextSet = await setUserContext(contactId, email);
-    console.log('🔐 setUserContext result:', contextSet);
     
     if (!contextSet) {
       console.error('❌ RLS context failed for loading');
-      console.log('=== END LOAD DEBUG ===');
       setIsLoading(false);
       return;
     }
     
-    console.log('⏳ Waiting 150ms...');
     await new Promise(resolve => setTimeout(resolve, 150));
 
     console.log('📚 Querying Supabase...');
-    console.log('Query: contact_id =', contactId);
     
     const { data, error } = await supabase
       .from('chat_messages')
       .select('*')
       .eq('contact_id', contactId)
-      .order('created_at', { ascending: false });
-
-    console.log('Query completed');
-    console.log('Error:', error);
-    console.log('Data count:', data?.length);
-    console.log('First 2 messages:', data?.slice(0, 2));
+      .order('created_at', { ascending: false })
+      .range(currentOffset, currentOffset + MESSAGES_PER_PAGE - 1);
 
     if (error) {
       console.error('❌ Supabase query FAILED:', error);
-      console.error('Error code:', error.code);
-      console.error('Error message:', error.message);
-      console.error('Error hint:', error.hint);
-      console.error('Full error:', JSON.stringify(error, null, 2));
-      console.log('=== END LOAD DEBUG ===');
       setIsLoading(false);
       return;
     }
 
-    if (data && data.length > 0) {
+    if (data) {
       console.log(`✅ Loaded ${data.length} messages from DB`);
       
       const loadedMessages: Message[] = data.reverse().map(msg => ({
@@ -189,25 +180,28 @@ const addMessage = useCallback(async (
         sessionId: msg.session_id
       }));
 
-      console.log('Mapped', loadedMessages.length, 'messages to state');
-      setMessages(loadedMessages);
-      processedIdsRef.current.clear();
-      processingRef.current.clear();
-    } else {
-      console.log('ℹ️ No messages found in DB for contactId:', contactId);
-      console.log('💡 Check Supabase chat_messages table manually');
+      if (loadMore) {
+        setMessages(prev => [...loadedMessages, ...prev]);
+      } else {
+        setMessages(loadedMessages);
+        processedIdsRef.current.clear();
+        processingRef.current.clear();
+      }
+      
+      setOffset(currentOffset + data.length);
+      setHasMore(data.length === MESSAGES_PER_PAGE);
     }
-    console.log('=== END LOAD DEBUG ===');
   } catch (error) {
     console.error('❌ Exception loading messages:', error);
-    console.log('=== END LOAD DEBUG ===');
   } finally {
     setIsLoading(false);
   }
-}, [contactId]);
+}, [contactId, offset, MESSAGES_PER_PAGE]);
 
   const clearMessages = useCallback(() => {
     setMessages([]);
+    setOffset(0);
+    setHasMore(true);
     processedIdsRef.current.clear();
     processingRef.current.clear();
   }, []);
@@ -215,6 +209,7 @@ const addMessage = useCallback(async (
   return {
     messages,
     isLoading,
+    hasMore,
     addMessage,
     addMessageToDOM,
     loadMessages,

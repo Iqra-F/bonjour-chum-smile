@@ -9,6 +9,9 @@ interface ChatWindowProps {
   onSendMessage: (content: string) => void;
   onClose: () => void;
   isConnected: boolean;
+  hasMore: boolean;
+  isLoadingMore: boolean;
+  onLoadMore: () => void;
   addMessage: (content: string, sender: 'user' | 'bot' | 'dentist', timestamp?: string) => Promise<void>;
   updateActivity: () => void;
 }
@@ -54,6 +57,9 @@ export const ChatWindow = ({
   onSendMessage,
   onClose,
   isConnected,
+  hasMore,
+  isLoadingMore,
+  onLoadMore,
   addMessage,
   updateActivity
 }: ChatWindowProps) => {
@@ -207,13 +213,6 @@ const handleSend = async () => {
     }
   };
 
-  const scrollToTop = () => {
-    messagesContainerRef.current?.scrollTo({
-      top: 0,
-      behavior: 'smooth'
-    });
-  };
-
   return (
     <div className="absolute bottom-20 right-0 w-[530px] max-w-[calc(100vw-40px)] h-[550px] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-white/20 animate-slideUp">
       <div className="bg-gradient-to-br from-emerald-200 to-emerald-400 text-[#112359] px-5 py-3 flex items-center justify-between relative overflow-hidden">
@@ -229,18 +228,13 @@ const handleSend = async () => {
       </div>
 
       <div ref={messagesContainerRef} className="flex-1 p-5 overflow-y-auto bg-gradient-to-b from-slate-50 to-slate-100 relative">
-        <MessageList messages={messages} />
+        <MessageList 
+          messages={messages} 
+          hasMore={hasMore}
+          onLoadMore={onLoadMore}
+          isLoadingMore={isLoadingMore}
+        />
         {isTyping && <TypingIndicator />}
-        
-        {messages.length > 5 && (
-          <button
-            onClick={scrollToTop}
-            className="fixed bottom-52 right-16 w-10 h-10 rounded-full bg-emerald-500 text-white shadow-lg hover:bg-emerald-600 transition-all hover:scale-110 flex items-center justify-center z-10"
-            aria-label="Scroll to top"
-          >
-            <ArrowUp className="w-5 h-5" />
-          </button>
-        )}
       </div>
 
       <div className="p-5 border-t border-slate-200 bg-white">

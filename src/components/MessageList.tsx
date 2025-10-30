@@ -4,13 +4,14 @@ import { Message } from '../types/chat';
 
 interface MessageListProps {
   messages: Message[];
-  showLoadMore?: boolean;
+  hasMore?: boolean;
   onLoadMore?: () => void;
   isLoadingMore?: boolean;
 }
 
-export const MessageList = ({ messages, showLoadMore, onLoadMore, isLoadingMore }: MessageListProps) => {
+export const MessageList = ({ messages, hasMore, onLoadMore, isLoadingMore }: MessageListProps) => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const prevLengthRef = useRef(messages.length);
 
   const scrollToBottom = () => {
     setTimeout(() => {
@@ -19,17 +20,21 @@ export const MessageList = ({ messages, showLoadMore, onLoadMore, isLoadingMore 
   };
 
   useEffect(() => {
-    scrollToBottom();
+    // Only scroll to bottom when new messages are added, not when loading more
+    if (messages.length > prevLengthRef.current) {
+      scrollToBottom();
+    }
+    prevLengthRef.current = messages.length;
   }, [messages]);
 
   return (
     <>
-      {showLoadMore && onLoadMore && (
-        <div className="flex justify-center py-2">
+      {hasMore && onLoadMore && messages.length >= 25 && (
+        <div className="flex justify-center py-3 mb-2">
           <button
             onClick={onLoadMore}
             disabled={isLoadingMore}
-            className="flex items-center gap-2 px-4 py-2 text-sm text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-5 py-2.5 text-sm font-medium text-emerald-600 bg-white hover:bg-emerald-50 border border-emerald-200 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-sm hover:shadow"
           >
             {isLoadingMore ? 'Loading...' : 'Load earlier messages'}
           </button>

@@ -16,7 +16,11 @@ export const ChatWidget = () => {
   const [showPrompt, setShowPrompt] = useState(true);
 
   const { sessionActive, startSession, updateActivity } = useSession();
-  const { messages, addMessage, addMessageToDOM, loadMessages, clearMessages } = useMessages(contactId);
+  const { messages, addMessage, addMessageToDOM, loadMessages, clearMessages, hasMore, isLoading } = useMessages(contactId);
+
+  const handleLoadMore = () => {
+    loadMessages(true);
+  };
 
 const { isConnected, sendMessage } = useWebSocket({
   url: WEBSOCKET_URL,
@@ -133,6 +137,9 @@ const { isConnected, sendMessage } = useWebSocket({
           onSendMessage={sendMessage}
           onClose={handleClose}
           isConnected={isConnected}
+          hasMore={hasMore}
+          isLoadingMore={isLoading}
+          onLoadMore={handleLoadMore}
           addMessage={addMessage}
           updateActivity={updateActivity}
         />
