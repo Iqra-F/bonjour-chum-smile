@@ -36,7 +36,7 @@ export const MessageList = ({ messages, hasMore, onLoadMore, isLoadingMore }: Me
             disabled={isLoadingMore}
             className="px-5 py-2.5 text-sm font-medium text-emerald-600 bg-white hover:bg-emerald-50 border border-emerald-200 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-sm hover:shadow"
           >
-            {isLoadingMore ? 'Loading...' : 'Load earlier messages'}
+            {isLoadingMore ? 'Loading previous messages...' : 'Load previous messages'}
           </button>
         </div>
       )}
