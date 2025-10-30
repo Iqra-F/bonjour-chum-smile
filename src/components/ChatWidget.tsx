@@ -54,13 +54,14 @@ const { isConnected, sendMessage } = useWebSocket({
     }
   }, []);
 
-  // Auto-load messages whenever the widget opens with a known contact
-  useEffect(() => {
-    if (isOpen && !showForm && contactId) {
-      console.log('📚 Loading messages on open for contact_id:', contactId);
-      loadMessages();
-    }
-  }, [isOpen, showForm, contactId, loadMessages]);
+// Auto-load messages whenever the widget opens with a known contact
+useEffect(() => {
+  if (isOpen && !showForm && contactId) {
+    console.log('📚 Loading messages on open for contact_id:', contactId);
+    loadMessages();
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [isOpen, showForm, contactId]); // ✅ Removed loadMessages from deps
 
   const toggleChat = () => {
     const lastActivity = sessionStorage.getItem('last_activity');
@@ -77,7 +78,7 @@ const { isConnected, sendMessage } = useWebSocket({
       setIsOpen(true);
       setShowForm(false);
       setShowPrompt(false);
-      loadMessages();
+      // loadMessages();
       updateActivity();
     } else if (contactId && verificationAge < maxVerificationAge) {
       setIsOpen(true);

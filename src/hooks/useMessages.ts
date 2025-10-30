@@ -181,14 +181,17 @@ const addMessage = useCallback(async (
       }));
 
       if (loadMore) {
+        // Prepend older messages
         setMessages(prev => [...loadedMessages, ...prev]);
+        setOffset(prev => prev + data.length);
       } else {
+        // Initial load - replace all messages
         setMessages(loadedMessages);
+        setOffset(data.length);
         processedIdsRef.current.clear();
         processingRef.current.clear();
       }
       
-      setOffset(currentOffset + data.length);
       setHasMore(data.length === MESSAGES_PER_PAGE);
     }
   } catch (error) {
