@@ -70,22 +70,12 @@ export const ChatWindow = ({
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const prevMessageCountRef = useRef(messages.length);
-  const prevLenForScrollRef = useRef(messages.length);
-  const prevScrollHeightRef = useRef(0);
-  const isPrependingRef = useRef(false);
 
   useEffect(() => {
     inputRef.current?.focus();
     // Initialize Web Audio API context
     audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
   }, []);
-
-  const scrollToBottom = () => {
-    const container = messagesContainerRef.current;
-    if (container) {
-      container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
-    }
-  };
 
   // Function to play notification sound using Web Audio API
   const playNotificationSound = (frequency: number, duration: number = 0.1) => {
@@ -126,24 +116,6 @@ export const ChatWindow = ({
       }
     }
     prevMessageCountRef.current = messages.length;
-  }, [messages]);
-
-  // Maintain scroll position when prepending older messages; auto-scroll on new messages
-  useEffect(() => {
-    const container = messagesContainerRef.current;
-    if (!container) return;
-
-    if (isPrependingRef.current) {
-      const newHeight = container.scrollHeight;
-      const delta = newHeight - prevScrollHeightRef.current;
-      const prevTop = container.scrollTop;
-      container.scrollTop = prevTop + delta;
-      isPrependingRef.current = false;
-    } else if (messages.length > prevLenForScrollRef.current) {
-      scrollToBottom();
-    }
-
-    prevLenForScrollRef.current = messages.length;
   }, [messages]);
 
 const handleSend = async () => {
@@ -241,15 +213,6 @@ const handleSend = async () => {
     }
   };
 
-  const handleLoadMoreClick = () => {
-    const container = messagesContainerRef.current;
-    if (container) {
-      prevScrollHeightRef.current = container.scrollHeight;
-    }
-    isPrependingRef.current = true;
-    onLoadMore();
-  };
-
   return (
     <div className="absolute bottom-20 right-0 w-[530px] max-w-[calc(100vw-40px)] h-[550px] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-white/20 animate-slideUp">
       <div className="bg-gradient-to-br from-emerald-200 to-emerald-400 text-[#112359] px-5 py-3 flex items-center justify-between relative overflow-hidden">
@@ -268,7 +231,7 @@ const handleSend = async () => {
         <MessageList 
           messages={messages} 
           hasMore={hasMore}
-          onLoadMore={handleLoadMoreClick}
+          onLoadMore={onLoadMore}
           isLoadingMore={isLoadingMore}
         />
         {isTyping && <TypingIndicator />}

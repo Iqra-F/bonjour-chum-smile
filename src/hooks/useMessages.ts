@@ -172,7 +172,6 @@ const addMessage = useCallback(async (
     if (data) {
       console.log(`✅ Loaded ${data.length} messages from DB`);
       
-      // Reverse to show in chronological order (oldest to newest)
       const loadedMessages: Message[] = data.reverse().map(msg => ({
         id: msg.id,
         content: msg.message,
@@ -182,10 +181,8 @@ const addMessage = useCallback(async (
       }));
 
       if (loadMore) {
-        // Prepend older messages to the top
         setMessages(prev => [...loadedMessages, ...prev]);
       } else {
-        // Initial load - show most recent messages
         setMessages(loadedMessages);
         processedIdsRef.current.clear();
         processingRef.current.clear();

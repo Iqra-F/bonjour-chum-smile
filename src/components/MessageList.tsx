@@ -13,6 +13,20 @@ export const MessageList = ({ messages, hasMore, onLoadMore, isLoadingMore }: Me
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const prevLengthRef = useRef(messages.length);
 
+  const scrollToBottom = () => {
+    setTimeout(() => {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, 100);
+  };
+
+  useEffect(() => {
+    // Only scroll to bottom when new messages are added, not when loading more
+    if (messages.length > prevLengthRef.current) {
+      scrollToBottom();
+    }
+    prevLengthRef.current = messages.length;
+  }, [messages]);
+
   return (
     <>
       {hasMore && onLoadMore && messages.length >= 25 && (
@@ -22,7 +36,7 @@ export const MessageList = ({ messages, hasMore, onLoadMore, isLoadingMore }: Me
             disabled={isLoadingMore}
             className="px-5 py-2.5 text-sm font-medium text-emerald-600 bg-white hover:bg-emerald-50 border border-emerald-200 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-sm hover:shadow"
           >
-            {isLoadingMore ? 'Loading previous chat...' : 'Load previous chat'}
+            {isLoadingMore ? 'Loading...' : 'Load earlier messages'}
           </button>
         </div>
       )}
