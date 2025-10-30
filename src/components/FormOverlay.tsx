@@ -37,6 +37,12 @@ export const FormOverlay = ({ onComplete, onClose, clearMessages }: FormOverlayP
       setTempName('');
       setTempContactId('');
       setCurrentForm('email');
+      
+      // ✅ CRITICAL FIX: Clear stale registration data from sessionStorage
+      sessionStorage.removeItem('temp_user_data');
+      sessionStorage.removeItem('temp_email');
+      sessionStorage.removeItem('temp_user_name');
+      sessionStorage.removeItem('temp_contact_id');
     }
   }, []);
 
@@ -49,12 +55,17 @@ export const FormOverlay = ({ onComplete, onClose, clearMessages }: FormOverlayP
     localStorage.removeItem('email_verified');
     localStorage.removeItem('verification_timestamp');
     localStorage.removeItem('user_name');
+    localStorage.removeItem('user_email');
     console.log('✅ localStorage cleared');
     
-    // Clear session storage
+    // Clear session storage (including stale registration data)
     sessionStorage.removeItem('chat_session_active');
     sessionStorage.removeItem('session_active');
     sessionStorage.removeItem('last_activity');
+    sessionStorage.removeItem('temp_user_data');
+    sessionStorage.removeItem('temp_email');
+    sessionStorage.removeItem('temp_user_name');
+    sessionStorage.removeItem('temp_contact_id');
     console.log('✅ sessionStorage cleared');
     
     // Clear messages from chat
