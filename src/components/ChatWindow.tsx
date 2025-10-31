@@ -234,7 +234,7 @@ const handleSend = async () => {
           onLoadMore={onLoadMore}
           isLoadingMore={isLoadingMore}
         />
-        {isTyping && <TypingIndicator />}
+        {isTyping && <div className="bg-white flex justify-center items-center py-3 px-4 w-fit  rounded-2xl"><TypingIndicator /></div>}
       </div>
 
       <div className="p-5 border-t border-slate-200 bg-white">
