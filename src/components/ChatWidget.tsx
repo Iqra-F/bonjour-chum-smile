@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { MessageCircle } from 'lucide-react';
 import { ChatWindow } from './ChatWindow';
 import { FormOverlay } from './FormOverlay';
@@ -14,6 +14,7 @@ export const ChatWidget = () => {
   const [showForm, setShowForm] = useState(false);
   const [contactId, setContactId] = useState<string | null>(null);
   const [showPrompt, setShowPrompt] = useState(true);
+  const chatWindowRef = useRef<HTMLDivElement>(null);
 
   const { sessionActive, startSession, updateActivity } = useSession();
   const { messages, addMessage, addMessageToDOM, loadMessages, clearMessages, hasMore, isLoading } = useMessages(contactId);
@@ -114,6 +115,33 @@ useEffect(() => {
     }
   };
 
+  // Close chat when clicking outside
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleClickOutside = (event: MouseEvent | TouchEvent) => {
+      if (chatWindowRef.current && !chatWindowRef.current.contains(event.target as Node)) {
+        // Don't close if clicking the toggle button
+        const target = event.target as HTMLElement;
+        if (target.closest('.chat-toggle-btn')) return;
+        
+        handleClose();
+      }
+    };
+
+    // Add delay to prevent immediate closing on open
+    const timeoutId = setTimeout(() => {
+      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('touchstart', handleClickOutside);
+    }, 100);
+
+    return () => {
+      clearTimeout(timeoutId);
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+    };
+  }, [isOpen, contactId]);
+
   return (
     <div className="fixed bottom-8 right-8 z-[1000] font-sans">
       {!isOpen && showPrompt && (
@@ -127,32 +155,34 @@ useEffect(() => {
 
       <button
         onClick={toggleChat}
-        className="w-[90px] h-[90px] rounded-full bg-gradient-to-br from-emerald-200 to-emerald-400 border-none cursor-pointer flex items-center justify-center shadow-lg hover:translate-y-[-5px] hover:scale-110 transition-all relative overflow-hidden"
+        className="chat-toggle-btn w-[90px] h-[90px] rounded-full bg-gradient-to-br from-emerald-200 to-emerald-400 border-none cursor-pointer flex items-center justify-center shadow-lg hover:translate-y-[-5px] hover:scale-110 transition-all relative overflow-hidden"
       >
         <MessageCircle className="w-9 h-9 text-[#112359] relative z-10" />
       </button>
 
-      {isOpen && !showForm && (
-        <ChatWindow
-          messages={messages}
-          onSendMessage={sendMessage}
-          onClose={handleClose}
-          isConnected={isConnected}
-          hasMore={hasMore}
-          isLoadingMore={isLoading}
-          onLoadMore={handleLoadMore}
-          addMessage={addMessage}
-          updateActivity={updateActivity}
-        />
-      )}
+      <div ref={chatWindowRef}>
+        {isOpen && !showForm && (
+          <ChatWindow
+            messages={messages}
+            onSendMessage={sendMessage}
+            onClose={handleClose}
+            isConnected={isConnected}
+            hasMore={hasMore}
+            isLoadingMore={isLoading}
+            onLoadMore={handleLoadMore}
+            addMessage={addMessage}
+            updateActivity={updateActivity}
+          />
+        )}
 
-      {isOpen && showForm && (
-        <FormOverlay
-          onComplete={handleFormComplete}
-          onClose={handleClose}
-          clearMessages={clearMessages}
-        />
-      )}
+        {isOpen && showForm && (
+          <FormOverlay
+            onComplete={handleFormComplete}
+            onClose={handleClose}
+            clearMessages={clearMessages}
+          />
+        )}
+      </div>
     </div>
   );
 };
