@@ -1,3 +1,5 @@
+// ChatWindow.tsx
+
 import { useState, useRef, useEffect } from 'react';
 import { X, Send, ArrowUp } from 'lucide-react';
 import { MessageList } from './MessageList';
@@ -15,6 +17,35 @@ interface ChatWindowProps {
   addMessage: (content: string, sender: 'user' | 'bot' | 'dentist', timestamp?: string) => Promise<void>;
   updateActivity: () => void;
 }
+
+// ✅ NEW: Check if bot should respond
+const checkBotStatus = async (contactId: string): Promise<boolean> => {
+  try {
+    console.log('🔍 Checking bot status for contact:', contactId);
+    
+    const response = await fetch(
+      `http://localhost:5000/api/conversation-control/should-respond/${contactId}`,
+      {
+        method: 'GET',
+        headers: { 'Content-Type': 'application/json' }
+      }
+    );
+
+    if (!response.ok) {
+      console.error('❌ Bot status check failed:', response.status);
+      return true; // Default to allowing bot on error
+    }
+
+    const data = await response.json();
+    console.log('🤖 Bot status response:', data);
+    
+    return data.shouldBotRespond === true;
+    
+  } catch (error) {
+    console.error('❌ Error checking bot status:', error);
+    return true; // Default to allowing bot on error
+  }
+};
 
 const triggerBotResponse = async (message: string, contactId: string) => {
   try {
@@ -73,11 +104,9 @@ export const ChatWindow = ({
 
   useEffect(() => {
     inputRef.current?.focus();
-    // Initialize Web Audio API context
     audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
   }, []);
 
-  // Function to play notification sound using Web Audio API
   const playNotificationSound = (frequency: number, duration: number = 0.1) => {
     if (!audioContextRef.current) return;
     
@@ -98,113 +127,123 @@ export const ChatWindow = ({
     oscillator.stop(ctx.currentTime + duration);
   };
 
-  // Play notification sound when new message arrives
   useEffect(() => {
     if (messages.length > prevMessageCountRef.current) {
       const lastMessage = messages[messages.length - 1];
       
       if (lastMessage.sender === 'bot') {
-        // Bot sound - higher pitch (800 Hz)
         playNotificationSound(800, 0.15);
       } else if (lastMessage.sender === 'dentist') {
-        // Dentist sound - medium-high pitch (600 Hz), double beep
         playNotificationSound(600, 0.1);
         setTimeout(() => playNotificationSound(600, 0.1), 150);
       } else if (lastMessage.sender === 'user') {
-        // User sound - lower pitch (400 Hz), subtle
         playNotificationSound(400, 0.12);
       }
     }
     prevMessageCountRef.current = messages.length;
   }, [messages]);
 
-const handleSend = async () => {
-  const message = inputValue.trim();
-  if (!message || isSending) return;
+  const handleSend = async () => {
+    const message = inputValue.trim();
+    if (!message || isSending) return;
 
-  const contactId = localStorage.getItem('ghl_contact_id');
-  if (!contactId) {
-    console.error('❌ No contact ID found');
-    return;
-  }
+    const contactId = localStorage.getItem('ghl_contact_id');
+    if (!contactId) {
+      console.error('❌ No contact ID found');
+      return;
+    }
 
-  updateActivity();
-  setIsSending(true);
-  setInputValue('');
+    updateActivity();
+    setIsSending(true);
+    setInputValue('');
 
-  console.log('📤 User sending message:', message);
-  
-  // Step 1: Display user message immediately (backend will save via WebSocket)
-  await addMessage(message, 'user');
-  
-  // Step 2: Emit to WebSocket (backend saves user message here)
-  if (isConnected) {
-    console.log('📡 Emitting via WebSocket');
-    onSendMessage(message);
-  }
-  
-  // Step 3: Show typing indicator and get bot response
-  setIsTyping(true);
-  const botResponse = await triggerBotResponse(message, contactId);
-  setIsTyping(false);
-  
-  if (botResponse) {
-    console.log('🔍 Raw bot response:', botResponse);
+    console.log('📤 User sending message:', message);
     
-    try {
-      let parsedMessages = null;
+    // Step 1: Display user message immediately
+    await addMessage(message, 'user');
+    
+    // Step 2: Emit to WebSocket (backend saves user message)
+    if (isConnected) {
+      console.log('📡 Emitting via WebSocket');
+      onSendMessage(message);
+    }
+    
+    // ✅ Step 3: CHECK IF BOT SHOULD RESPOND
+    console.log('🔍 Checking if bot should respond...');
+    const shouldBotRespond = await checkBotStatus(contactId);
+    
+    if (!shouldBotRespond) {
+      console.log('🛑 Bot is paused - dentist will respond manually');
       
-      // ✅ CRITICAL FIX: Parse split_json if it's a string
-      if (botResponse.split_json) {
-        if (typeof botResponse.split_json === 'string') {
-          console.log('🔧 Parsing split_json string...');
-          parsedMessages = JSON.parse(botResponse.split_json);
-          console.log('✅ Parsed messages:', parsedMessages);
-        } else if (typeof botResponse.split_json === 'object') {
-          parsedMessages = botResponse.split_json;
-        }
-      }
+      // ✅ Show holding message
+      setTimeout(async () => {
+        await addMessage(
+          "Thank you for your message! A team member will respond to you shortly.",
+          'bot'
+        );
+      }, 500);
       
-      // Handle parsed messages
-      if (parsedMessages && typeof parsedMessages === 'object' && !Array.isArray(parsedMessages)) {
-        const messageValues = Object.values(parsedMessages);
-        console.log('📝 Message values:', messageValues);
+      setIsSending(false);
+      return; // ✅ STOP HERE - Don't call N8N webhook
+    }
+    
+    // ✅ Step 4: Bot is active - proceed with N8N webhook
+    console.log('🤖 Bot is active - triggering N8N response...');
+    setIsTyping(true);
+    const botResponse = await triggerBotResponse(message, contactId);
+    setIsTyping(false);
+    
+    if (botResponse) {
+      console.log('🔍 Raw bot response:', botResponse);
+      
+      try {
+        let parsedMessages = null;
         
-        for (const msg of messageValues) {
-          if (msg && typeof msg === 'string' && msg.trim()) {
-            console.log('🤖 Adding bot message:', msg);
-            await addMessage(msg, 'bot');
-            
-            // Delay between multiple messages
-            if (messageValues.length > 1) {
-              await new Promise(resolve => setTimeout(resolve, 800));
-            }
+        if (botResponse.split_json) {
+          if (typeof botResponse.split_json === 'string') {
+            console.log('🔧 Parsing split_json string...');
+            parsedMessages = JSON.parse(botResponse.split_json);
+            console.log('✅ Parsed messages:', parsedMessages);
+          } else if (typeof botResponse.split_json === 'object') {
+            parsedMessages = botResponse.split_json;
           }
         }
-      } 
-      // Handle single message field
-      else if (botResponse.message && typeof botResponse.message === 'string') {
-        console.log('🤖 Adding bot message:', botResponse.message);
-        await addMessage(botResponse.message, 'bot');
-      } 
-      // Handle direct string response
-      else if (typeof botResponse === 'string') {
-        console.log('🤖 Adding bot message:', botResponse);
-        await addMessage(botResponse, 'bot');
-      } 
-      // Unexpected format
-      else {
-        console.warn('⚠️ Could not parse bot response:', botResponse);
+        
+        if (parsedMessages && typeof parsedMessages === 'object' && !Array.isArray(parsedMessages)) {
+          const messageValues = Object.values(parsedMessages);
+          console.log('📝 Message values:', messageValues);
+          
+          for (const msg of messageValues) {
+            if (msg && typeof msg === 'string' && msg.trim()) {
+              console.log('🤖 Adding bot message:', msg);
+              await addMessage(msg, 'bot');
+              
+              if (messageValues.length > 1) {
+                await new Promise(resolve => setTimeout(resolve, 800));
+              }
+            }
+          }
+        } 
+        else if (botResponse.message && typeof botResponse.message === 'string') {
+          console.log('🤖 Adding bot message:', botResponse.message);
+          await addMessage(botResponse.message, 'bot');
+        } 
+        else if (typeof botResponse === 'string') {
+          console.log('🤖 Adding bot message:', botResponse);
+          await addMessage(botResponse, 'bot');
+        } 
+        else {
+          console.warn('⚠️ Could not parse bot response:', botResponse);
+        }
+        
+      } catch (parseError) {
+        console.error('❌ Error parsing bot response:', parseError);
+        console.log('Failed response:', botResponse);
       }
-      
-    } catch (parseError) {
-      console.error('❌ Error parsing bot response:', parseError);
-      console.log('Failed response:', botResponse);
     }
-  }
-  
-  setIsSending(false);
-};
+    
+    setIsSending(false);
+  };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -234,7 +273,7 @@ const handleSend = async () => {
           onLoadMore={onLoadMore}
           isLoadingMore={isLoadingMore}
         />
-        {isTyping && <div className="bg-white flex justify-center items-center py-3 px-4 w-fit  rounded-2xl"><TypingIndicator /></div>}
+        {isTyping && <div className="bg-white flex justify-center items-center py-3 px-4 w-fit rounded-2xl"><TypingIndicator /></div>}
       </div>
 
       <div className="p-5 border-t border-slate-200 bg-white">
