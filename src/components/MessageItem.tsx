@@ -55,6 +55,24 @@ const isFileAttachment = (content: string): FileAttachment | null => {
   return null;
 };
 
+const handleDownload = async (url: string, filename: string) => {
+  try {
+    const response = await fetch(url);
+    const blob = await response.blob();
+    const blobUrl = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(blobUrl);
+  } catch (error) {
+    console.error('Download failed:', error);
+    window.open(url, '_blank');
+  }
+};
+
 const FileAttachmentDisplay = ({ file }: { file: FileAttachment }) => {
   const isImage = file.mimeType.startsWith('image/');
   const isPDF = file.mimeType === 'application/pdf';
@@ -68,27 +86,21 @@ const FileAttachmentDisplay = ({ file }: { file: FileAttachment }) => {
           className="max-w-full rounded-lg shadow-sm border border-border/50"
           style={{ maxHeight: '300px' }}
         />
-        <a 
-          href={file.url} 
-          download={file.filename}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
+        <button
+          onClick={() => handleDownload(file.url, file.filename)}
+          className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 cursor-pointer"
         >
           <Download className="w-3 h-3" />
           {file.filename}
-        </a>
+        </button>
       </div>
     );
   }
 
   return (
-    <a
-      href={file.url}
-      download={file.filename}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="flex items-center gap-3 p-3 rounded-lg border border-border/50 bg-background/50 hover:bg-background/80 transition-colors"
+    <button
+      onClick={() => handleDownload(file.url, file.filename)}
+      className="flex items-center gap-3 p-3 rounded-lg border border-border/50 bg-background/50 hover:bg-background/80 transition-colors w-full text-left"
     >
       <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
         {isPDF ? (
@@ -104,7 +116,7 @@ const FileAttachmentDisplay = ({ file }: { file: FileAttachment }) => {
         </div>
       </div>
       <Download className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-    </a>
+    </button>
   );
 };
 
