@@ -1,5 +1,5 @@
 import { Message } from '../types/chat';
-import { Bot, User } from 'lucide-react';
+import { Bot, User, FileText, Download, Image as ImageIcon } from 'lucide-react';
 import { marked } from 'marked';
 
 interface MessageItemProps {
@@ -35,14 +35,92 @@ const parseMarkdown = (content: string): string => {
   }
 };
 
+interface FileAttachment {
+  type: 'file';
+  filename: string;
+  url: string;
+  mimeType: string;
+  size: number;
+}
+
+const isFileAttachment = (content: string): FileAttachment | null => {
+  try {
+    const parsed = JSON.parse(content);
+    if (parsed.type === 'file' && parsed.url && parsed.filename) {
+      return parsed as FileAttachment;
+    }
+  } catch {
+    // Not JSON, return null
+  }
+  return null;
+};
+
+const FileAttachmentDisplay = ({ file }: { file: FileAttachment }) => {
+  const isImage = file.mimeType.startsWith('image/');
+  const isPDF = file.mimeType === 'application/pdf';
+  
+  if (isImage) {
+    return (
+      <div className="space-y-2">
+        <img 
+          src={file.url} 
+          alt={file.filename}
+          className="max-w-full rounded-lg shadow-sm border border-border/50"
+          style={{ maxHeight: '300px' }}
+        />
+        <a 
+          href={file.url} 
+          download={file.filename}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
+        >
+          <Download className="w-3 h-3" />
+          {file.filename}
+        </a>
+      </div>
+    );
+  }
+
+  return (
+    <a
+      href={file.url}
+      download={file.filename}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="flex items-center gap-3 p-3 rounded-lg border border-border/50 bg-background/50 hover:bg-background/80 transition-colors"
+    >
+      <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+        {isPDF ? (
+          <FileText className="w-5 h-5 text-primary" />
+        ) : (
+          <FileText className="w-5 h-5 text-primary" />
+        )}
+      </div>
+      <div className="flex-1 min-w-0">
+        <div className="font-medium text-sm truncate">{file.filename}</div>
+        <div className="text-xs text-muted-foreground">
+          {(file.size / 1024).toFixed(1)} KB
+        </div>
+      </div>
+      <Download className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+    </a>
+  );
+};
+
 export const MessageItem = ({ message }: MessageItemProps) => {
   const timeStr = formatTimestamp(message.timestamp);
+  const fileAttachment = isFileAttachment(message.content);
 
   if (message.sender === 'user') {
     return (
       <div className="mb-4 flex justify-end animate-messageSlide">
         <div className="bg-gradient-to-br from-emerald-100 to-emerald-200 text-[#112359] px-4 py-3 rounded-[18px] max-w-[80%] shadow-sm border border-black/5 break-words overflow-wrap-anywhere">
-          <div className="prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: parseMarkdown(message.content) }} />
+          {fileAttachment ? (
+            <FileAttachmentDisplay file={fileAttachment} />
+          ) : (
+            <div className="prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: parseMarkdown(message.content) }} />
+          )}
           <div className="text-[11px] text-slate-600 mt-1 opacity-70 text-right">{timeStr}</div>
         </div>
       </div>
@@ -56,7 +134,11 @@ export const MessageItem = ({ message }: MessageItemProps) => {
           <Bot className="w-4 h-4 text-[#112359]" />
         </div>
         <div className="bg-[#b8f5e8] text-[#112359] px-4 py-3 rounded-[18px] max-w-[80%] shadow-sm border border-black/5 break-words overflow-wrap-anywhere">
-          <div className="prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: parseMarkdown(message.content) }} />
+          {fileAttachment ? (
+            <FileAttachmentDisplay file={fileAttachment} />
+          ) : (
+            <div className="prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: parseMarkdown(message.content) }} />
+          )}
           <div className="text-[11px] text-slate-600 mt-1 opacity-70">{timeStr}</div>
         </div>
       </div>
@@ -70,7 +152,11 @@ export const MessageItem = ({ message }: MessageItemProps) => {
           <User className="w-[18px] h-[18px] text-white" />
         </div>
         <div className="bg-blue-100 text-[#112359] px-4 py-3 rounded-[18px] max-w-[80%] shadow-sm border border-blue-200/20 break-words overflow-wrap-anywhere">
-          <div className="prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: parseMarkdown(message.content) }} />
+          {fileAttachment ? (
+            <FileAttachmentDisplay file={fileAttachment} />
+          ) : (
+            <div className="prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: parseMarkdown(message.content) }} />
+          )}
           <div className="text-[11px] text-slate-600 mt-1 opacity-70">{timeStr}</div>
         </div>
       </div>
