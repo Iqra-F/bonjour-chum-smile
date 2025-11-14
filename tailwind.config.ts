@@ -92,7 +92,7 @@ export default {
           from: { opacity: "0", transform: "translateY(-10px)" },
           to: { opacity: "1", transform: "translateY(0)" },
         },
-        // ✅ ADD THIS - Typing indicator animation
+        //  ADD THIS - Typing indicator animation
         typing: {
           "0%, 60%, 100%": {
             transform: "translateY(0)",
@@ -110,7 +110,7 @@ export default {
         slideUp: "slideUp 0.4s cubic-bezier(0.4, 0, 0.2, 1)",
         messageSlide: "messageSlide 0.3s ease-out",
         errorSlideIn: "errorSlideIn 0.3s ease-out",
-        // ✅ ADD THIS - Typing animation reference
+        //  ADD THIS - Typing animation reference
         typing: "typing 2s ease-in-out infinite",
       },
     },

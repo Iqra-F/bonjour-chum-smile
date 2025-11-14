@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 
-const INACTIVITY_TIMEOUT = 5 * 60 * 1000; // ✅ Change from 2 to 5 minutes
+const INACTIVITY_TIMEOUT = 5 * 60 * 1000; //  Change from 2 to 5 minutes
 const METRICS_WEBHOOK_URL = 'https://n8n.3dsmilesolutions.ai/webhook/extract-metrics';
 
 export const useSession = () => {
@@ -78,7 +78,7 @@ export const useSession = () => {
       clearTimeout(timeoutRef.current);
     }
 
-    console.log('🔴 Session ended:', reason);
+    console.log(' Session ended:', reason);
   }, [sessionActive, sessionId, sessionStartTime]);
 
   useEffect(() => {

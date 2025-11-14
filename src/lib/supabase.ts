@@ -5,14 +5,14 @@ const SUPABASE_KEY = 'sb_publishable_QKwYCf7_uuRqSIzIopv91A_Y_kjKsho';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-// ✅ ADD THIS - Expose to window for debugging
+//  ADD THIS - Expose to window for debugging
 if (typeof window !== 'undefined') {
   (window as any).supabase = supabase;
 }
 
 export const setUserContext = async (contactId: string, email: string) => {
   if (!contactId || !email) {
-    console.error('❌ setUserContext: Missing params', { contactId, email });
+    console.error(' setUserContext: Missing params', { contactId, email });
     return false;
   }
 
@@ -25,17 +25,17 @@ export const setUserContext = async (contactId: string, email: string) => {
     });
 
     if (error) {
-      console.error('❌ RPC failed:', error);
+      console.error(' RPC failed:', error);
       console.error('RPC error code:', error.code);
       console.error('RPC error message:', error.message);
       console.error('RPC error hint:', error.hint);
       return false;
     }
 
-    console.log('✅ RPC succeeded, data:', data);
+    console.log(' RPC succeeded, data:', data);
     return true;
   } catch (error) {
-    console.error('❌ Exception in setUserContext:', error);
+    console.error(' Exception in setUserContext:', error);
     return false;
   }
 };

@@ -19,12 +19,12 @@ export const useWebSocket = ({
   const [isConnected, setIsConnected] = useState(false);
   const socketRef = useRef<Socket | null>(null);
   
-  // ✅ Store callbacks in refs to avoid re-creating socket
+  //  Store callbacks in refs to avoid re-creating socket
   const onMessageRef = useRef(onMessage);
   const onMessageSentRef = useRef(onMessageSent);
   const onMessageErrorRef = useRef(onMessageError);
 
-  // ✅ Update refs when callbacks change
+  //  Update refs when callbacks change
   useEffect(() => {
     onMessageRef.current = onMessage;
     onMessageSentRef.current = onMessageSent;
@@ -48,7 +48,7 @@ export const useWebSocket = ({
     });
 
     socket.on('connect', () => {
-      console.log('✅ WebSocket connected, socket ID:', socket.id);
+      console.log(' WebSocket connected, socket ID:', socket.id);
       setIsConnected(true);
     });
 
@@ -58,7 +58,7 @@ export const useWebSocket = ({
     });
 
     socket.on('connect_error', (error) => {
-      console.error('❌ Connection error:', error.message);
+      console.error(' Connection error:', error.message);
       setIsConnected(false);
     });
 
@@ -75,12 +75,12 @@ export const useWebSocket = ({
     });
 
     socket.on('message_sent', (data) => {
-      console.log('✅ Received message_sent confirmation');
+      console.log(' Received message_sent confirmation');
       onMessageSentRef.current(data);
     });
     
     socket.on('message_error', (data) => {
-      console.error('❌ Received message_error:', data);
+      console.error(' Received message_error:', data);
       onMessageErrorRef.current(data);
     });
 
@@ -91,16 +91,16 @@ export const useWebSocket = ({
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [url, contactId]); // ✅ Only url and contactId as dependencies
+  }, [url, contactId]); //  Only url and contactId as dependencies
 
   const sendMessage = useCallback((content: string) => {
     if (!socketRef.current) {
-      console.error('❌ Socket ref is null');
+      console.error(' Socket ref is null');
       return;
     }
     
     if (!isConnected) {
-      console.error('❌ WebSocket not connected, state:', isConnected);
+      console.error(' WebSocket not connected, state:', isConnected);
       return;
     }
 

@@ -51,7 +51,7 @@ const addMessage = useCallback(async (
   const messageTimestamp = timestamp || new Date().toISOString();
   addMessageToDOM(content, sender, messageTimestamp);
 
-  // ✅ Save both user and bot messages to Supabase
+  //  Save both user and bot messages to Supabase
   if ((sender === 'user' || sender === 'bot') && contactId) {
     const email = localStorage.getItem('user_email');
     if (!email) {
@@ -64,16 +64,16 @@ const addMessage = useCallback(async (
       const contextSet = await setUserContext(contactId, email);
       
       if (!contextSet) {
-        console.error('❌ RLS context failed');
+        console.error(' RLS context failed');
         return;
       }
 
-      // ✅ CRITICAL: Increase wait time for RLS propagation
+      //  CRITICAL: Increase wait time for RLS propagation
       await new Promise((resolve) => setTimeout(resolve, 400)); // Changed from 150ms
 
       console.log(`💾 Saving ${sender} message to Supabase...`);
       
-      // ✅ Add retry mechanism
+      //  Add retry mechanism
       let attempts = 0;
       let saved = false;
       let lastError = null;
@@ -107,23 +107,23 @@ const addMessage = useCallback(async (
           }
         } else {
           saved = true;
-          console.log(`✅ ${sender} message saved successfully on attempt ${attempts}`);
+          console.log(` ${sender} message saved successfully on attempt ${attempts}`);
         }
       }
 
       if (!saved && lastError) {
-        console.error(`❌ Failed to save ${sender} message after 3 attempts:`, lastError);
+        console.error(` Failed to save ${sender} message after 3 attempts:`, lastError);
       }
       
     } catch (error) {
-      console.error(`❌ Error saving ${sender} message:`, error);
+      console.error(` Error saving ${sender} message:`, error);
     }
   }
 }, [addMessageToDOM, contactId]);
 
  const loadMessages = useCallback(async (loadMore = false) => {
   if (!contactId) {
-    console.error('❌ No contactId provided to loadMessages');
+    console.error(' No contactId provided to loadMessages');
     return;
   }
 
@@ -132,7 +132,7 @@ const addMessage = useCallback(async (
   try {
     const email = localStorage.getItem('user_email');
     if (!email) {
-      console.error('❌ No email in localStorage');
+      console.error(' No email in localStorage');
       setIsLoading(false);
       return;
     }
@@ -147,7 +147,7 @@ const addMessage = useCallback(async (
     const contextSet = await setUserContext(contactId, email);
     
     if (!contextSet) {
-      console.error('❌ RLS context failed for loading');
+      console.error(' RLS context failed for loading');
       setIsLoading(false);
       return;
     }
@@ -164,13 +164,13 @@ const addMessage = useCallback(async (
       .range(currentOffset, currentOffset + MESSAGES_PER_PAGE - 1);
 
     if (error) {
-      console.error('❌ Supabase query FAILED:', error);
+      console.error(' Supabase query FAILED:', error);
       setIsLoading(false);
       return;
     }
 
     if (data) {
-      console.log(`✅ Loaded ${data.length} messages from DB`);
+      console.log(` Loaded ${data.length} messages from DB`);
       
       const loadedMessages: Message[] = data.reverse().map(msg => ({
         id: msg.id,
@@ -195,7 +195,7 @@ const addMessage = useCallback(async (
       setHasMore(data.length === MESSAGES_PER_PAGE);
     }
   } catch (error) {
-    console.error('❌ Exception loading messages:', error);
+    console.error(' Exception loading messages:', error);
   } finally {
     setIsLoading(false);
   }

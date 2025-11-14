@@ -71,7 +71,7 @@ export const VerificationForm = ({ email, name, onComplete }: VerificationFormPr
         return;
       }
 
-      console.log('✅ Verification successful, contact_id:', data.contact_id);
+      console.log(' Verification successful, contact_id:', data.contact_id);
       localStorage.setItem('ghl_contact_id', data.contact_id);
       localStorage.setItem('user_name', data.user_name);
       localStorage.setItem('user_email', email);

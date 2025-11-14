@@ -7,7 +7,7 @@ import { QuickVerificationForm } from './forms/QuickVerificationForm';
 interface FormOverlayProps {
   onComplete: (contactId: string) => void;
   onClose: () => void;
-  clearMessages: () => void; // ✅ Added to interface
+  clearMessages: () => void; //  Added to interface
 }
 
 type FormType = 'email' | 'registration' | 'verification' | 'quick';
@@ -38,7 +38,7 @@ export const FormOverlay = ({ onComplete, onClose, clearMessages }: FormOverlayP
       setTempContactId('');
       setCurrentForm('email');
       
-      // ✅ CRITICAL FIX: Clear stale registration data from sessionStorage
+      //  CRITICAL FIX: Clear stale registration data from sessionStorage
       sessionStorage.removeItem('temp_user_data');
       sessionStorage.removeItem('temp_email');
       sessionStorage.removeItem('temp_user_name');
@@ -46,7 +46,7 @@ export const FormOverlay = ({ onComplete, onClose, clearMessages }: FormOverlayP
     }
   }, []);
 
-  // ✅ NEW: Handler for switching users
+  //  NEW: Handler for switching users
   const handleSwitchUser = () => {
     console.log('🔄 User clicked "I\'m someone else"');
     
@@ -56,7 +56,7 @@ export const FormOverlay = ({ onComplete, onClose, clearMessages }: FormOverlayP
     localStorage.removeItem('verification_timestamp');
     localStorage.removeItem('user_name');
     localStorage.removeItem('user_email');
-    console.log('✅ localStorage cleared');
+    console.log(' localStorage cleared');
     
     // Clear session storage (including stale registration data)
     sessionStorage.removeItem('chat_session_active');
@@ -66,11 +66,11 @@ export const FormOverlay = ({ onComplete, onClose, clearMessages }: FormOverlayP
     sessionStorage.removeItem('temp_email');
     sessionStorage.removeItem('temp_user_name');
     sessionStorage.removeItem('temp_contact_id');
-    console.log('✅ sessionStorage cleared');
+    console.log(' sessionStorage cleared');
     
     // Clear messages from chat
     clearMessages();
-    console.log('✅ Messages cleared');
+    console.log(' Messages cleared');
     
     // Reset form state
     setTempEmail('');
@@ -79,7 +79,7 @@ export const FormOverlay = ({ onComplete, onClose, clearMessages }: FormOverlayP
     
     // Switch to email form
     setCurrentForm('email');
-    console.log('✅ Switched to email form');
+    console.log(' Switched to email form');
   };
 
   return (
@@ -123,7 +123,7 @@ export const FormOverlay = ({ onComplete, onClose, clearMessages }: FormOverlayP
           <QuickVerificationForm
             userName={tempName}
             onYes={() => onComplete(tempContactId)}
-            onNo={handleSwitchUser} // ✅ CHANGED: Now uses handleSwitchUser
+            onNo={handleSwitchUser} //  CHANGED: Now uses handleSwitchUser
           />
         )}
       </div>

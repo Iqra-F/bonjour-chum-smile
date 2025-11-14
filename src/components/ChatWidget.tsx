@@ -7,7 +7,7 @@ import { useMessages } from '../hooks/useMessages';
 import { useSession } from '../hooks/useSession';
 
 const WEBSOCKET_URL = 'http://localhost:5000';
-const INACTIVITY_TIMEOUT = 5 * 60 * 1000; // ✅ Change from 2 to 5 minutes
+const INACTIVITY_TIMEOUT = 5 * 60 * 1000; //  Change from 2 to 5 minutes
 
 export const ChatWidget = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -40,10 +40,10 @@ const { isConnected, sendMessage } = useWebSocket({
     }
   },
   onMessageSent: () => {
-    console.log('✅ Message sent confirmation (CRM received)');
+    console.log(' Message sent confirmation (CRM received)');
   },
   onMessageError: (data) => {
-    console.error('❌ Message error:', data);
+    console.error(' Message error:', data);
   }
 });
   useEffect(() => {
@@ -62,7 +62,7 @@ useEffect(() => {
     loadMessages();
   }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-}, [isOpen, showForm, contactId]); // ✅ Removed loadMessages from deps
+}, [isOpen, showForm, contactId]); //  Removed loadMessages from deps
 
   const toggleChat = () => {
     const lastActivity = sessionStorage.getItem('last_activity');

@@ -24,7 +24,7 @@ export const EmailCheckForm = ({ onExistingUser, onNewUser }: EmailCheckFormProp
       return;
     }
 
-    // ✅ CRITICAL FIX: Clear any stale registration data before starting new flow
+    //  CRITICAL FIX: Clear any stale registration data before starting new flow
     sessionStorage.removeItem('temp_user_data');
 
     setIsLoading(true);

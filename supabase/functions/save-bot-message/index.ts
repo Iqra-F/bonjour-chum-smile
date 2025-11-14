@@ -26,7 +26,7 @@ serve(async (req) => {
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 
     if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
-      console.error('❌ Missing required environment variables');
+      console.error(' Missing required environment variables');
       return new Response(
         JSON.stringify({ error: 'Server not configured. Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY.' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -55,7 +55,7 @@ serve(async (req) => {
       .select();
 
     if (error) {
-      console.error('❌ Insert error:', error);
+      console.error(' Insert error:', error);
       return new Response(
         JSON.stringify({ error: error.message, details: error }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -67,7 +67,7 @@ serve(async (req) => {
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (err) {
-    console.error('❌ Unexpected error:', err);
+    console.error(' Unexpected error:', err);
     return new Response(
       JSON.stringify({ error: 'Unexpected server error', details: String(err) }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

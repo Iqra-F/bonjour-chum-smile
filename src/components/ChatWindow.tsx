@@ -18,7 +18,7 @@ interface ChatWindowProps {
   updateActivity: () => void;
 }
 
-// ✅ NEW: Check if bot should respond
+//  NEW: Check if bot should respond
 const checkBotStatus = async (contactId: string): Promise<boolean> => {
   try {
     console.log('🔍 Checking bot status for contact:', contactId);
@@ -32,7 +32,7 @@ const checkBotStatus = async (contactId: string): Promise<boolean> => {
     );
 
     if (!response.ok) {
-      console.error('❌ Bot status check failed:', response.status);
+      console.error(' Bot status check failed:', response.status);
       return true; // Default to allowing bot on error
     }
 
@@ -42,7 +42,7 @@ const checkBotStatus = async (contactId: string): Promise<boolean> => {
     return data.shouldBotRespond === true;
     
   } catch (error) {
-    console.error('❌ Error checking bot status:', error);
+    console.error(' Error checking bot status:', error);
     return true; // Default to allowing bot on error
   }
 };
@@ -69,7 +69,7 @@ const triggerBotResponse = async (message: string, contactId: string) => {
     });
 
     if (!response.ok) {
-      console.error('❌ Bot webhook failed:', response.status);
+      console.error(' Bot webhook failed:', response.status);
       return null;
     }
 
@@ -78,7 +78,7 @@ const triggerBotResponse = async (message: string, contactId: string) => {
     return data;
     
   } catch (error) {
-    console.error('❌ Error triggering bot:', error);
+    console.error(' Error triggering bot:', error);
     return null;
   }
 };
@@ -149,7 +149,7 @@ export const ChatWindow = ({
 
     const contactId = localStorage.getItem('ghl_contact_id');
     if (!contactId) {
-      console.error('❌ No contact ID found');
+      console.error(' No contact ID found');
       return;
     }
 
@@ -168,14 +168,14 @@ export const ChatWindow = ({
       onSendMessage(message);
     }
     
-    // ✅ Step 3: CHECK IF BOT SHOULD RESPOND
+    //  Step 3: CHECK IF BOT SHOULD RESPOND
     console.log('🔍 Checking if bot should respond...');
     const shouldBotRespond = await checkBotStatus(contactId);
     
     if (!shouldBotRespond) {
       console.log('🛑 Bot is paused - dentist will respond manually');
       
-      // ✅ Show holding message
+      //  Show holding message
       setTimeout(async () => {
         await addMessage(
           "Thank you for your message! A team member will respond to you shortly.",
@@ -184,10 +184,10 @@ export const ChatWindow = ({
       }, 500);
       
       setIsSending(false);
-      return; // ✅ STOP HERE - Don't call N8N webhook
+      return; //  STOP HERE - Don't call N8N webhook
     }
     
-    // ✅ Step 4: Bot is active - proceed with N8N webhook
+    //  Step 4: Bot is active - proceed with N8N webhook
     console.log('🤖 Bot is active - triggering N8N response...');
     setIsTyping(true);
     const botResponse = await triggerBotResponse(message, contactId);
@@ -203,7 +203,7 @@ export const ChatWindow = ({
           if (typeof botResponse.split_json === 'string') {
             console.log('🔧 Parsing split_json string...');
             parsedMessages = JSON.parse(botResponse.split_json);
-            console.log('✅ Parsed messages:', parsedMessages);
+            console.log(' Parsed messages:', parsedMessages);
           } else if (typeof botResponse.split_json === 'object') {
             parsedMessages = botResponse.split_json;
           }
@@ -237,7 +237,7 @@ export const ChatWindow = ({
         }
         
       } catch (parseError) {
-        console.error('❌ Error parsing bot response:', parseError);
+        console.error(' Error parsing bot response:', parseError);
         console.log('Failed response:', botResponse);
       }
     }
