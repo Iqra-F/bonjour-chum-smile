@@ -24,7 +24,7 @@ const checkBotStatus = async (contactId: string): Promise<boolean> => {
     console.log('🔍 Checking bot status for contact:', contactId);
     
     const response = await fetch(
-      `http://localhost:5000/api/conversation-control/should-respond/${contactId}`,
+      `https://omnidentai-crm.onrender.com/api/conversation-control/should-respond/${contactId}`,
       {
         method: 'GET',
         headers: { 'Content-Type': 'application/json' }

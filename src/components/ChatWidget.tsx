@@ -6,7 +6,7 @@ import { useWebSocket } from '../hooks/useWebSocket';
 import { useMessages } from '../hooks/useMessages';
 import { useSession } from '../hooks/useSession';
 
-const WEBSOCKET_URL = 'http://localhost:5000';
+const WEBSOCKET_URL = 'https://omnidentai-crm.onrender.com';
 const INACTIVITY_TIMEOUT = 5 * 60 * 1000; //  Change from 2 to 5 minutes
 
 export const ChatWidget = () => {
