@@ -6,7 +6,7 @@ import { useWebSocket } from '../hooks/useWebSocket';
 import { useMessages } from '../hooks/useMessages';
 import { useSession } from '../hooks/useSession';
 
-// Production WebSocket URL - Build: 2025-11-28T14:35:00Z
+// Production WebSocket URL - Build: 2025-11-28T15:45:00Z - Cache bust v2
 const WEBSOCKET_URL = 'https://omnidentai-crm.onrender.com';
 const INACTIVITY_TIMEOUT = 5 * 60 * 1000; // 5 minutes
 
