@@ -6,8 +6,9 @@ import { useWebSocket } from '../hooks/useWebSocket';
 import { useMessages } from '../hooks/useMessages';
 import { useSession } from '../hooks/useSession';
 
+// Production WebSocket URL - Build: 2025-11-28T12:00:00Z
 const WEBSOCKET_URL = 'https://omnidentai-crm.onrender.com';
-const INACTIVITY_TIMEOUT = 5 * 60 * 1000; //  Change from 2 to 5 minutes
+const INACTIVITY_TIMEOUT = 5 * 60 * 1000; // 5 minutes
 
 export const ChatWidget = () => {
   const [isOpen, setIsOpen] = useState(false);
