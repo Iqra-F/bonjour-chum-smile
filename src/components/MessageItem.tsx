@@ -1,6 +1,7 @@
 import { Message } from '../types/chat';
 import { Bot, User, FileText, Download, Image as ImageIcon } from 'lucide-react';
 import { marked } from 'marked';
+import DOMPurify from 'dompurify';
 
 interface MessageItemProps {
   message: Message;
@@ -28,10 +29,11 @@ marked.setOptions({
 
 const parseMarkdown = (content: string): string => {
   try {
-    return marked.parse(content) as string;
+    const rawHtml = marked.parse(content) as string;
+    return DOMPurify.sanitize(rawHtml);
   } catch (error) {
     console.error('Error parsing markdown:', error);
-    return content;
+    return DOMPurify.sanitize(content);
   }
 };
 
